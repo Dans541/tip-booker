@@ -17,6 +17,15 @@ public class MainActivity extends Activity {
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
     autoJs = asset("auto.js");
+    Notices.schedule(this);
+    new Thread(() -> Notices.check(this)).start();
+    // ask once for notification permission (Android 13+), for announcements and slot alerts
+    android.content.SharedPreferences sp = getSharedPreferences("tip", 0);
+    if (android.os.Build.VERSION.SDK_INT >= 33 && !sp.getBoolean("askedNotif", false)
+        && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+      sp.edit().putBoolean("askedNotif", true).apply();
+      requestPermissions(new String[]{ android.Manifest.permission.POST_NOTIFICATIONS }, 2);
+    }
     FrameLayout root = new FrameLayout(this);
     worker = new WebView(this);           // hidden: drives the council site
     ui = new WebView(this);               // visible: our screens

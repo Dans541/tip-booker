@@ -22,6 +22,20 @@ Your name, email, vehicles, addresses and bookings are stored only on your phone
 - Home screen widget with your next booking
 - Light and dark mode
 
+## Sending a notification
+
+Every phone with the app checks `notices.json` about every 30 minutes and shows each new notice once. To send one, add an entry (edit the file on GitHub and commit):
+
+```json
+[
+  { "id": "2026-12-20-closure", "title": "Bodmin closed Monday", "body": "Bodmin recycling centre is closed on Monday 22 December.", "until": "2026-12-22" }
+]
+```
+
+- `id` must be new for each notice. Phones remember which ids they've shown.
+- `until` (optional) stops it being shown after that date.
+- Notices already in the file when someone installs the app aren't shown to them.
+
 ## Build
 
 Android SDK 35, JDK 17, Gradle 8.9:
