@@ -1,1 +1,3 @@
-[]
+[
+  { "id": "2026-12-13-test", "title": "Test from Tip Booker", "body": "Notifications are working. You'll see news here, like closures and new versions.", "until": "2026-12-20" }
+]
