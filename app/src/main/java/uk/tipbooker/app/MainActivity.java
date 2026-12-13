@@ -17,7 +17,7 @@ public class MainActivity extends Activity {
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
     autoJs = asset("auto.js");
-    Notices.schedule(this);
+    try { Notices.schedule(this); } catch (Exception e) { }   // never let background setup stop the app opening
     new Thread(() -> Notices.check(this)).start();
     // ask once for notification permission (Android 13+), for announcements and slot alerts
     android.content.SharedPreferences sp = getSharedPreferences("tip", 0);
@@ -85,7 +85,7 @@ public class MainActivity extends Activity {
       }
       @JavascriptInterface public boolean watching() { return !getSharedPreferences("tip", 0).getString("watch", "").isEmpty(); }
       @JavascriptInterface public void watch(String job) {
-        Watcher.schedule(MainActivity.this, job);
+        try { Watcher.schedule(MainActivity.this, job); } catch (Exception e) { }
         if (job != null && !job.isEmpty() && android.os.Build.VERSION.SDK_INT >= 33
             && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
           runOnUiThread(() -> requestPermissions(new String[]{ android.Manifest.permission.POST_NOTIFICATIONS }, 1));
