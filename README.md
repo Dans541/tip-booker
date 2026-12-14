@@ -59,6 +59,10 @@ Every phone with the app checks `notices.json` about every 30 minutes and shows 
 - `until` (optional) stops it being shown after that date.
 - Notices already in the file when someone installs the app aren't shown to them.
 
+## Council form watchdog
+
+Every morning a GitHub Action (`.github/workflows/watchdog.yml`) runs the phones' form filler (`live/auto.js`) against the council's booking form in a headless browser. It only lists the centres and available times: it never enters details or makes a booking. If anything doesn't work, it opens an issue labelled `watchdog`.
+
 ## Build
 
 Android SDK 35, JDK 17, Gradle 8.9:
