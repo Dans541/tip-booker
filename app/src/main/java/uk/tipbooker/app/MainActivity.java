@@ -79,6 +79,7 @@ public class MainActivity extends Activity {
       }); }
       // Read-only check of a council cancellation link: loads the page, never submits it.
       // "open" = the page still offers "Yes, cancel booking"; "cancelled" = it shows an error/no form; "unknown" = couldn't tell.
+      @JavascriptInterface public void reminders(String json) { Reminders.set(MainActivity.this, json); }
       @JavascriptInterface public void widget(String json) {
         getSharedPreferences("tip", 0).edit().putString("next", json == null ? "" : json).apply();
         Widget.refresh(MainActivity.this);

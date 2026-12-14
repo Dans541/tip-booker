@@ -773,6 +773,7 @@ const saved = () => JSON.parse(localStorage.bookings || '[]');
 const save = (b) => { localStorage.bookings = JSON.stringify(b); pushWidget(b); };
 function pushWidget(all) {
   const n = (all || saved()).filter((b) => !b.cancelled && b.date >= today).sort((a, b) => (a.date + a.slot).localeCompare(b.date + b.slot))[0];
+  try { App.reminders(JSON.stringify((all || saved()).filter((b) => !b.cancelled && b.date >= today && /^\d\d:\d\d/.test(b.slot || '')).map((b) => ({ id:b.id, date:b.date, slot:b.slot, site:b.site, reg:regFmt(b.reg) })))); } catch (e) {}
   try { App.widget(n ? JSON.stringify({ title:fmtShort(n.date) + ' · ' + (n.slot || '').slice(0, 5), sub:n.site + ' · ' + regFmt(n.reg) }) : ''); } catch (e) {}
 }
 const today = new Date().toISOString().slice(0, 10);
@@ -1162,8 +1163,8 @@ function watchDay(d) {
 }
 function unwatch() { CFG.watch = null; saveCfg(); try { App.watch(''); } catch (e) {} render(); }
 function onWatchEnded() { CFG.watch = null; saveCfg(); render(); }
-// Updates from GitHub releases: checked at most twice a day; banner on top of the app when a newer version exists.
-function upCheck() { const t = +localStorage.upAt || 0; if (Date.now() - t < 12 * 36e5) return; localStorage.upAt = Date.now(); try { App.checkUpdate(); } catch (e) {} }
+// Updates from GitHub releases: checked at most every 3 hours; banner on top of the app when a newer version exists.
+function upCheck() { const t = +localStorage.upAt || 0; if (Date.now() - t < 3 * 36e5) return; localStorage.upAt = Date.now(); try { App.checkUpdate(); } catch (e) {} }
 function onUpdate(u) { S.update = u; render(); }
 function doUpdate() { if (!S.update) return; hap(); S.updating = true; render(); toast('Downloading update…'); try { App.installUpdate(S.update.url); } catch (e) {} }
 function onUpdateStatus(s) { S.updating = false; render(); toast(s === 'allow' ? 'Allow Tip Booker to install updates, then tap Update again' : 'Update failed – try again later'); }

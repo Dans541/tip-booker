@@ -5,7 +5,7 @@ def ks = new Properties(); if (ksFile.exists()) ksFile.withInputStream { ks.load
 android {
   namespace 'uk.tipbooker.app'
   compileSdk 35
-  defaultConfig { applicationId 'uk.tipbooker.app'; minSdk 24; targetSdk 35; versionCode 4; versionName '1.2.1' }
+  defaultConfig { applicationId 'uk.tipbooker.app'; minSdk 24; targetSdk 35; versionCode 5; versionName '1.3' }
   signingConfigs { release { if (ks.storeFile) { storeFile file(ks.storeFile); storePassword ks.storePassword; keyAlias ks.keyAlias; keyPassword ks.keyPassword } } }
   buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
