@@ -79,6 +79,12 @@ public class MainActivity extends Activity {
       }); }
       // Read-only check of a council cancellation link: loads the page, never submits it.
       // "open" = the page still offers "Yes, cancel booking"; "cancelled" = it shows an error/no form; "unknown" = couldn't tell.
+      @JavascriptInterface public void bright(boolean on) { runOnUiThread(() -> {
+        android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+        lp.screenBrightness = on ? 1f : android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        getWindow().setAttributes(lp);
+        if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+      }); }
       @JavascriptInterface public void reminders(String json) { Reminders.set(MainActivity.this, json); }
       @JavascriptInterface public void widget(String json) {
         getSharedPreferences("tip", 0).edit().putString("next", json == null ? "" : json).apply();

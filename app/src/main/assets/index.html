@@ -713,6 +713,24 @@ details.arch .list { margin-top: 8px; }
 .upd { display: flex; align-items: center; gap: 12px; margin-top: 10px !important; padding: 10px 10px 10px 16px; border-radius: var(--r-lg); background: var(--accent-wash); }
 .upd > div { flex: 1; min-width: 0; } .upd b { display: block; font-weight: 600; color: var(--accent); } .upd span { font-size: 13px; color: var(--text-2); }
 .upd .btn.sm { height: 42px; }
+
+#pass, .pass-gone { position: fixed; inset: 0; z-index: 70; background: #0A5650; display: flex; align-items: center; justify-content: center; padding: 20px; opacity: 0; transition: opacity 220ms var(--ease); }
+#pass.open { opacity: 1; }
+.pass-card { width: 100%; max-width: 440px; background: #FFFFFF; color: #0F1412; border-radius: 28px; padding: 22px 22px 26px; text-align: center; transform: translateY(16px) scale(.98); transition: transform 320ms var(--spring); }
+#pass.open .pass-card { transform: none; }
+.pass-top { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #0B7A67; text-align: left; }
+.pass-x { width: 40px; height: 40px; border-radius: 50%; background: #EFF1EE; font-size: 26px; line-height: 1; display: grid; place-items: center; color: #0F1412; }
+.pass-site { font-size: clamp(34px, 10vw, 44px); font-weight: 700; letter-spacing: -0.02em; margin-top: 14px; line-height: 1.05; }
+.pass-sub { font-size: 15px; color: #525B56; }
+.pass-time { font-size: clamp(40px, 13vw, 56px); font-weight: 700; margin-top: 18px; line-height: 1; font-variant-numeric: tabular-nums; }
+.pass-date { font-size: 18px; color: #2A332F; margin-top: 8px; } .pass-date b { color: #0B7A67; }
+.pass-plate { display: inline-block; margin-top: 20px; background: #FFD400; color: #0B0D0C; font-weight: 700; font-size: clamp(30px, 9vw, 40px); letter-spacing: .06em; padding: 8px 18px 6px; border-radius: 8px; box-shadow: inset 0 0 0 2px rgba(0,0,0,.2); }
+.pass-ref-k { font-size: 13px; color: #525B56; margin-top: 22px; }
+.pass-ref { display: block; width: 100%; margin-top: 6px; padding: 12px 8px; border-radius: 14px; background: #EFF1EE; font-size: clamp(16px, 4.8vw, 21px); font-weight: 600; letter-spacing: .02em; text-align: center; word-break: break-all; color: #0F1412; }
+.pass-name { font-size: 16px; margin-top: 14px; color: #2A332F; }
+.pass-hint { font-size: 13px; color: #828C86; margin-top: 16px; }
+.bk[onclick] { cursor: pointer; }
+.foot { gap: 18px; }
 </style></head>
 <body><div id="app"></div>
 <script>
@@ -1056,12 +1074,12 @@ function bookingsView() {
   const bs = saved(), up = bs.filter((b) => b.date >= today && !b.cancelled), past = bs.filter((b) => b.date < today && !b.cancelled), gone = bs.filter((b) => b.cancelled);
   const tmr = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
   const rel = (d) => d === today ? 'Today' : d === tmr ? 'Tomorrow' : '';
-  const card = (b, live) => `<div class="sw-wrap"><div class="sw-bg">Remove</div><div data-k="B" data-i="${esc(b.id)}" class="sw ${live && !b.cancelled ? '' : 'dim'}"><div class="bk">` +
+  const card = (b, live) => `<div class="sw-wrap"><div class="sw-bg">Remove</div><div data-k="B" data-i="${esc(b.id)}" class="sw ${live && !b.cancelled ? '' : 'dim'}"><div class="bk"${live && !b.cancelled ? ` onclick="if(!event.target.closest('button'))showPass('${esc(b.id)}')"` : ''}>` +
     `<div class="time-box"><div class="time">${esc((b.slot || '').slice(0, 5))}</div><div class="time-sub">${esc(D(b.date).toLocaleDateString('en-GB', { month:'short' }).toUpperCase())} ${D(b.date).getDate()}</div></div>` +
     `<div style="min-width:0"><div class="when trunc">${esc(fmtShort(b.date))}</div><div class="where trunc">${esc(b.site)}</div><div class="id trunc">${esc(b.ref || 'No reference saved')}</div></div>` +
     `<div class="side">${b.reg ? plate(b.reg) : ''}${live && rel(b.date) && !b.cancelled ? `<span class="tag hi">${rel(b.date)}</span>` : ''}${b.cancelled ? '<span class="tag out">Cancelled</span>' : (S.cancelBusy === b.id || S.verifying === b.id) ? '<span class="tag out"><span class="spin"></span>Cancelling</span>' : b.cancelling && live ? '<span class="tag warn">Not finished</span>' : ''}</div>` +
     (!live || b.cancelled ? `<div class="foot"><button class="qbtn go" onclick="bookAgain('${esc(b.id)}')">Book again</button></div>` : '') +
-    (live && !b.cancelled && S.cancelBusy !== b.id && S.verifying !== b.id ? `<div class="foot">${b.cancelling && b.cancelUrl ? `<button class="qbtn go" onclick="cancelBk('${esc(b.id)}')">Finish cancelling</button>` : `<button class="qbtn" onclick="cancelBk('${esc(b.id)}')">Cancel booking</button>`}</div>` : '') +
+    (live && !b.cancelled && S.cancelBusy !== b.id && S.verifying !== b.id ? `<div class="foot">${b.cancelling && b.cancelUrl ? `<button class="qbtn go" onclick="cancelBk('${esc(b.id)}')">Finish cancelling</button>` : `<button class="qbtn go" onclick="showPass('${esc(b.id)}')">Show pass</button><button class="qbtn" onclick="cancelBk('${esc(b.id)}')">Cancel booking</button>`}</div>` : '') +
     `</div></div></div>`;
   return hdr('Bookings', '', 'Your passes') +
     `<div class="label"><span>Upcoming</span>${up.length ? `<span class="mono">${up.length}</span>` : ''}</div>` +
@@ -1087,6 +1105,7 @@ function settingsView() {
 function tab(t) { if (t !== S.tab) { DIR = TABS.indexOf(t) > TABS.indexOf(S.tab) ? 'r' : 'l'; hap(); } S.tab = t; S.regErr = ''; render(); window.scrollTo(0, 0); if (t === 'settings') verifyAll(); if (t === 'bookings') checkCancels(); }
 function go(s) { S.skel = ''; DIR = STEPS.indexOf(s) >= STEPS.indexOf(S.step) ? (s === 'done' || s === 'error' ? 'f' : 'r') : 'l'; S.step = s; S.busy = ''; render(); window.scrollTo(0, 0); }
 function goBack() {
+  if (document.getElementById('pass')) { closePass(); return true; }
   if (document.getElementById('sheet')) { closeSheet(false); return true; }
   if (!isSetUp() && S.tab !== 'settings') { if (S.setup > 0) { S.setup--; render(); return true; } return false; }
   if (S.tab !== 'book') { tab('book'); return true; }
@@ -1168,6 +1187,25 @@ function upCheck() { const t = +localStorage.upAt || 0; if (Date.now() - t < 3 *
 function onUpdate(u) { S.update = u; render(); }
 function doUpdate() { if (!S.update) return; hap(); S.updating = true; render(); toast('Downloading update…'); try { App.installUpdate(S.update.url); } catch (e) {} }
 function onUpdateStatus(s) { S.updating = false; render(); toast(s === 'allow' ? 'Allow Tip Booker to install updates, then tap Update again' : 'Update failed – try again later'); }
+// Arrival pass: full-screen, high-contrast booking details to show at the gate. Turns screen brightness up while open.
+function showPass(id) {
+  const b = saved().find((x) => x.id === id); if (!b) return; hap();
+  const d = D(b.date), when = d.toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long' });
+  const el = document.createElement('div'); el.id = 'pass';
+  el.innerHTML = `<div class="pass-card">
+    <div class="pass-top"><span>Household waste booking</span><button class="pass-x" aria-label="Close" onclick="closePass()">×</button></div>
+    <div class="pass-site">${esc(b.site)}</div><div class="pass-sub">Recycling centre</div>
+    <div class="pass-time">${esc((b.slot || '').replace(' - ', '–'))}</div>
+    <div class="pass-date">${esc(when)}${b.date === today ? ' · <b>Today</b>' : ''}</div>
+    ${b.reg ? `<div class="pass-plate">${esc(regFmt(b.reg))}</div>` : ''}
+    <div class="pass-ref-k">Booking reference</div>
+    <button class="pass-ref" onclick="S.booking=saved().find((x)=>x.id==='${esc(b.id)}');copyRef()">${esc(b.ref || 'Not saved – see your email')}</button>
+    ${CFG.name ? `<div class="pass-name">${esc(CFG.name)}</div>` : ''}
+    <div class="pass-hint">Show this to staff at the gate</div></div>`;
+  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('open'));
+  try { App.bright(true); } catch (e) {}
+}
+function closePass() { const el = document.getElementById('pass'); if (!el) return; el.id = ''; el.classList.remove('open'); setTimeout(() => el.remove(), 250); try { App.bright(false); } catch (e) {} }
 function withClosed(days) {
   if (days.length < 2) return days;
   const have = new Set(days.map((d) => d.date)), out = [], end = D(days[days.length - 1].date);
