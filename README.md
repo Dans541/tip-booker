@@ -33,6 +33,16 @@ node tools/push.js notice "Bodmin closed Monday" "Bodmin recycling centre is clo
 
 Firebase settings for the build are read from `~/.tipbooker/firebase.properties`. Neither file is in this repository.
 
+## Live screen updates
+
+The app's screens (`index.html`) and form filler (`auto.js`) update without installing anything. Phones on 1.9+ download `live/` from this repo and use it only if `live/manifest.json` carries a valid signature from the publisher's key (`~/.tipbooker/ui-signing.pem`, not in this repo). If a live version fails to start twice, the app falls back to its built-in screens.
+
+```
+node tools/ui.js <path-to-this-repo>   # sign and write live/
+git commit -am "screens" && git push
+node tools/push.js ui                  # tell phones to fetch now
+```
+
 ## Sending a notification (backup)
 
 Every phone with the app checks `notices.json` about every 30 minutes and shows each new notice once. To send one, add an entry (edit the file on GitHub and commit):

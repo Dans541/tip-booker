@@ -42,7 +42,7 @@ public class Watcher extends JobService {
       if (o.optString("watchDate").compareTo(today) < 0) { schedule(this, ""); return false; }
     } catch (Exception e) { return false; }
     final String autoJs;
-    try (java.io.InputStream in = getAssets().open("auto.js")) { autoJs = new String(in.readAllBytes(), "UTF-8"); } catch (Exception e) { return false; }
+    autoJs = Live.file(this, "auto.js"); if (autoJs.isEmpty()) return false;
     h.post(() -> {
       w = new WebView(getApplicationContext());
       w.getSettings().setJavaScriptEnabled(true); w.getSettings().setDomStorageEnabled(true);

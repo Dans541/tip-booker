@@ -15,6 +15,7 @@ public class MainActivity extends Activity {
   String autoJs;
 
   boolean wantPass, wantUpdate;
+  volatile String liveHtml; int loadedUi;
   // The home screen widget opens the arrival pass for the next booking.
   @Override protected void onNewIntent(android.content.Intent i) {
     super.onNewIntent(i);
@@ -25,7 +26,14 @@ public class MainActivity extends Activity {
     wantPass = getIntent().getBooleanExtra("pass", false);
     wantUpdate = getIntent().getBooleanExtra("update", false);
     super.onCreate(b);
-    autoJs = asset("auto.js");
+    // live screens: if the downloaded screens failed to start twice in a row, fall back to the built-in ones
+    android.content.SharedPreferences tp = getSharedPreferences("tip", 0);
+    if (Live.active(this) && tp.getInt("uiFails", 0) >= 2) { Live.discard(this); tp.edit().putInt("uiFails", 0).apply(); }
+    tp.edit().putInt("uiFails", tp.getInt("uiFails", 0) + 1).apply();
+    autoJs = Live.file(this, "auto.js");
+    liveHtml = Live.active(this) ? Live.file(this, "index.html") : null;
+    loadedUi = Live.current(this);
+    new Thread(() -> Live.fetch(this)).start();
     try { Notices.schedule(this); } catch (Exception e) { }   // never let background setup stop the app opening
     new Thread(() -> Notices.check(this)).start();
     // ask once for notification permission (Android 13+), for announcements and slot alerts
@@ -88,6 +96,9 @@ public class MainActivity extends Activity {
       }); }
       // Read-only check of a council cancellation link: loads the page, never submits it.
       // "open" = the page still offers "Yes, cancel booking"; "cancelled" = it shows an error/no form; "unknown" = couldn't tell.
+      @JavascriptInterface public void uiOk() { getSharedPreferences("tip", 0).edit().putInt("uiFails", 0).apply(); }
+      @JavascriptInterface public int uiVersion() { return loadedUi; }
+      @JavascriptInterface public String appVersion() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; } }
       @JavascriptInterface public boolean launchUpdate() { boolean v = wantUpdate; wantUpdate = false; return v; }
       @JavascriptInterface public boolean launchPass() { boolean v = wantPass; wantPass = false; return v; }
       @JavascriptInterface public void bright(boolean on) { runOnUiThread(() -> {
@@ -219,7 +230,15 @@ public class MainActivity extends Activity {
     ui.setWebChromeClient(new WebChromeClient());
     // hold the system splash until the page has drawn (max 2s)
     final boolean[] ready = {false};
-    ui.setWebViewClient(new WebViewClient() { @Override public void onPageFinished(WebView v, String u) { v.postDelayed(() -> ready[0] = true, 150); } });
+    ui.setWebViewClient(new WebViewClient() {
+      @Override public void onPageFinished(WebView v, String u) { v.postDelayed(() -> ready[0] = true, 150); }
+      @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, android.webkit.WebResourceRequest r) {
+        String html = liveHtml;
+        if (html != null && "file:///android_asset/index.html".equals(r.getUrl().toString()))
+          return new android.webkit.WebResourceResponse("text/html", "utf-8", new java.io.ByteArrayInputStream(html.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        return null;
+      }
+    });
     root.postDelayed(() -> ready[0] = true, 2000);
     root.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
       @Override public boolean onPreDraw() { if (!ready[0]) return false; root.getViewTreeObserver().removeOnPreDrawListener(this); return true; }
@@ -261,6 +280,11 @@ public class MainActivity extends Activity {
   static volatile boolean visible;
   @Override protected void onStart() {
     super.onStart(); visible = true;
+    // a newer live version arrived while the app was in the background: switch to it now
+    if (ui != null && loadedUi > 0 && Live.current(this) > loadedUi) {
+      autoJs = Live.file(this, "auto.js"); liveHtml = Live.active(this) ? Live.file(this, "index.html") : null; loadedUi = Live.current(this);
+      ui.reload();
+    }
     android.content.IntentFilter f = new android.content.IntentFilter("uk.tipbooker.app.INSTALL");
     if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(installRx, f, android.content.Context.RECEIVER_NOT_EXPORTED); else registerReceiver(installRx, f);
   }

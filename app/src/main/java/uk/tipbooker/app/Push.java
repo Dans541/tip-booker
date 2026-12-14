@@ -19,6 +19,7 @@ public class Push extends FirebaseMessagingService {
     if (update) {
       try { if (!MainActivity.newer(d.get("version") == null ? "" : d.get("version"), getPackageManager().getPackageInfo(getPackageName(), 0).versionName)) return; } catch (Exception e) { }
     }
+    if ("ui".equals(d.get("type"))) { Live.fetch(this); return; }
     if (update) {
       String v = d.get("version") == null ? "" : d.get("version");
       if (Updater.canSilent(this)) { try { Updater.install(this, v); return; } catch (Exception e) { } }

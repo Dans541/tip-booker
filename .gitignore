@@ -9,3 +9,4 @@ keystore.properties
 google-services.json
 firebase-admin.json
 firebase.properties
+ui-signing.pem

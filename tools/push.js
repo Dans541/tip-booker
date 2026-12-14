@@ -1,5 +1,6 @@
 // Sends a push to every phone with Tip Booker (Firebase topic "all").
 //   node tools/push.js update 1.6                 -> "update ready" notification, opens the Update button
+//   node tools/push.js ui                         -> phones fetch the latest signed live screens
 //   node tools/push.js notice "Title" "Message"    -> news notification
 // Needs the Firebase service account key at ~/.tipbooker/firebase-admin.json (never commit it).
 const fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
@@ -19,6 +20,7 @@ async function token() {
   const [type, a, b] = process.argv.slice(2);
   let data;
   if (type === 'update' && a) data = { type: 'update', version: a, title: `Tip Booker ${a} is ready`, body: 'Tap to install the update.' };
+  else if (type === 'ui') data = { type: 'ui' };
   else if (type === 'notice' && a) data = { type: 'notice', title: a, body: b || '' };
   else { console.log('Usage: node tools/push.js update <version> | notice "<title>" "<message>"'); process.exit(1); }
   const r = await fetch(`https://fcm.googleapis.com/v1/projects/${key.project_id}/messages:send`, {

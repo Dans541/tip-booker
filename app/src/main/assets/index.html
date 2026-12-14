@@ -1121,7 +1121,8 @@ function settingsView() {
     <div class="field"><label>Email</label><input class="in" type="email" value="${esc(CFG.email)}" oninput="CFG.email=this.value.trim();saveCfg()"></div>` +
     `<h2 class="sec">Vehicles</h2>` + vehicleEditor() +
     `<h2 class="sec">Addresses</h2>` + addressEditor() +
-    `<p class="note" style="margin-top:24px">Everything is stored locally on this device only.</p>`;
+    `<p class="note" style="margin-top:24px">Everything is stored locally on this device only.</p>` +
+    `<p class="note" style="margin-top:4px">${(() => { try { return 'Version ' + App.appVersion() + ' · screens ' + App.uiVersion(); } catch (e) { return ''; } })()}</p>`;
 }
 
 /* ---------- actions ---------- */
@@ -1455,6 +1456,7 @@ document.addEventListener('touchend', () => {
 
 render();
 try { if (App.launchPass()) openNextPass(); } catch (e) {}
+setTimeout(() => { try { App.uiOk(); } catch (e) {} }, 3000);
 try { if (App.launchUpdate()) { localStorage.upAt = 0; } } catch (e) {}
 setTimeout(() => { checkCancels(true); pushWidget(); upCheck(); try { if (CFG.watch && !App.watching()) onWatchEnded(); } catch (e) {} }, 1500);
 </script></body></html>
