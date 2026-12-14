@@ -1429,5 +1429,6 @@ document.addEventListener('touchend', () => {
 
 render();
 try { if (App.launchPass()) openNextPass(); } catch (e) {}
+try { if (App.launchUpdate()) { localStorage.upAt = 0; } } catch (e) {}
 setTimeout(() => { checkCancels(true); pushWidget(); upCheck(); try { if (CFG.watch && !App.watching()) onWatchEnded(); } catch (e) {} }, 1500);
 </script></body></html>

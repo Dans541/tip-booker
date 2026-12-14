@@ -6,3 +6,6 @@ local.properties
 *.keystore
 keystore.properties
 .idea/
+google-services.json
+firebase-admin.json
+firebase.properties

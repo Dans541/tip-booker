@@ -22,7 +22,18 @@ Your name, email, vehicles, addresses and bookings are stored only on your phone
 - Home screen widget with your next booking
 - Light and dark mode
 
-## Sending a notification
+## Instant pushes (Firebase)
+
+Phones on 1.6 or later get pushes within seconds through Firebase Cloud Messaging (topic `all`). From a computer with the project's Firebase key at `~/.tipbooker/firebase-admin.json`:
+
+```
+node tools/push.js update 1.6
+node tools/push.js notice "Bodmin closed Monday" "Bodmin recycling centre is closed on Monday."
+```
+
+Firebase settings for the build are read from `~/.tipbooker/firebase.properties`. Neither file is in this repository.
+
+## Sending a notification (backup)
 
 Every phone with the app checks `notices.json` about every 30 minutes and shows each new notice once. To send one, add an entry (edit the file on GitHub and commit):
 

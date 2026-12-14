@@ -1,12 +1,21 @@
 plugins { id 'com.android.application' }
 // Release signing key lives outside the repo (~/.tipbooker). Never commit it.
 def ksFile = new File(System.getProperty('user.home'), '.tipbooker/keystore.properties')
+// Firebase push settings also live outside the repo (~/.tipbooker/firebase.properties).
+def fbFile = new File(System.getProperty('user.home'), '.tipbooker/firebase.properties')
+def fb = new Properties(); if (fbFile.exists()) fbFile.withInputStream { fb.load(it) }
 def ks = new Properties(); if (ksFile.exists()) ksFile.withInputStream { ks.load(it) }
 android {
   namespace 'uk.tipbooker.app'
   compileSdk 35
-  defaultConfig { applicationId 'uk.tipbooker.app'; minSdk 24; targetSdk 35; versionCode 9; versionName '1.5.2' }
+  defaultConfig { applicationId 'uk.tipbooker.app'; minSdk 24; targetSdk 35; versionCode 10; versionName '1.6'
+    buildConfigField 'String', 'FB_APP_ID', '"' + (fb.appId ?: '') + '"'
+    buildConfigField 'String', 'FB_API_KEY', '"' + (fb.apiKey ?: '') + '"'
+    buildConfigField 'String', 'FB_PROJECT', '"' + (fb.projectId ?: '') + '"'
+    buildConfigField 'String', 'FB_SENDER', '"' + (fb.projectNumber ?: '') + '"' }
+  buildFeatures { buildConfig true }
   signingConfigs { release { if (ks.storeFile) { storeFile file(ks.storeFile); storePassword ks.storePassword; keyAlias ks.keyAlias; keyPassword ks.keyPassword } } }
   buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
+dependencies { implementation 'com.google.firebase:firebase-messaging:24.1.0' }

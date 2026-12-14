@@ -14,14 +14,16 @@ public class MainActivity extends Activity {
   String job = "{}";
   String autoJs;
 
-  boolean wantPass;
+  boolean wantPass, wantUpdate;
   // The home screen widget opens the arrival pass for the next booking.
   @Override protected void onNewIntent(android.content.Intent i) {
     super.onNewIntent(i);
+    if (i.getBooleanExtra("update", false) && ui != null) ui.evaluateJavascript("localStorage.upAt=0;upCheck()", null);
     if (i.getBooleanExtra("pass", false) && ui != null) ui.evaluateJavascript("closePass();tab('book');openNextPass()", null);
   }
   @Override protected void onCreate(Bundle b) {
     wantPass = getIntent().getBooleanExtra("pass", false);
+    wantUpdate = getIntent().getBooleanExtra("update", false);
     super.onCreate(b);
     autoJs = asset("auto.js");
     try { Notices.schedule(this); } catch (Exception e) { }   // never let background setup stop the app opening
@@ -86,6 +88,7 @@ public class MainActivity extends Activity {
       }); }
       // Read-only check of a council cancellation link: loads the page, never submits it.
       // "open" = the page still offers "Yes, cancel booking"; "cancelled" = it shows an error/no form; "unknown" = couldn't tell.
+      @JavascriptInterface public boolean launchUpdate() { boolean v = wantUpdate; wantUpdate = false; return v; }
       @JavascriptInterface public boolean launchPass() { boolean v = wantPass; wantPass = false; return v; }
       @JavascriptInterface public void bright(boolean on) { runOnUiThread(() -> {
         android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
