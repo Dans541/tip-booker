@@ -1124,7 +1124,7 @@ function settingsView() {
     `<h2 class="sec">Vehicles</h2>` + vehicleEditor() +
     `<h2 class="sec">Addresses</h2>` + addressEditor() +
     `<p class="note" style="margin-top:24px">Everything is stored locally on this device only.</p>` +
-    `<p class="note" style="margin-top:4px">${(() => { try { return 'Version ' + App.appVersion() + ' · screens ' + App.uiVersion(); } catch (e) { return ''; } })()}</p>`;
+    `<p class="note" style="margin-top:4px">Version ${esc(appVersion())}</p>`;
 }
 
 /* ---------- actions ---------- */
@@ -1270,6 +1270,14 @@ function passSwipe(el) {
 // Shrinks the reference text until it fits on one line.
 function fitRef(r) { if (!r) return; let s = parseFloat(getComputedStyle(r).fontSize); while (r.scrollWidth > r.clientWidth && s > 11) { s -= 0.5; r.style.fontSize = s + 'px'; } }
 function closePass() { const el = document.getElementById('pass'); if (!el) return; el.id = ''; el.classList.remove('open'); setTimeout(() => el.remove(), 250); try { App.bright(false); } catch (e) {} }
+// One version number for the user: the newer of the installed app and these screens (set by tools/ui.js).
+const UI_NAME = '1.9.3';
+function appVersion() {
+  let app = ''; try { app = App.appVersion(); } catch (e) {}
+  const n = (v) => String(v || '0').split('.').map(Number), a = n(app), b = n(UI_NAME);
+  for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0) ? app : UI_NAME; }
+  return app || UI_NAME;
+}
 function withClosed(days) {
   if (days.length < 2) return days;
   const have = new Set(days.map((d) => d.date)), out = [], end = D(days[days.length - 1].date);
