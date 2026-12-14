@@ -749,6 +749,11 @@ details.arch .list { margin-top: 8px; }
 #page:has(.qbook):has(.npass) .wgrid .item { padding-top: 8px; padding-bottom: 8px; }
 #page:has(.qbook):has(.npass) .wgrid .w-ico { width: 34px; height: 34px; }
 .pass-dir { display: block; width: 100%; height: 48px; margin-top: 14px; border-radius: 999px; background: #0B7A67; color: #fff; font-size: 17px; font-weight: 600; }
+
+/* booking card actions: full-width row of pills that never wrap */
+.bk .foot { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line, rgba(127,127,127,.15)); }
+.bk .foot .qbtn { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 40px; padding: 0 8px; border-radius: 999px; font-size: 14px; font-weight: 600; background: color-mix(in srgb, var(--danger) 10%, transparent); display: flex; align-items: center; justify-content: center; text-align: center; }
+.bk .foot .qbtn.go { background: var(--accent-wash); }
 </style></head>
 <body><div id="app"></div>
 <script>
@@ -1097,7 +1102,7 @@ function bookingsView() {
     `<div style="min-width:0"><div class="when trunc">${esc(fmtShort(b.date))}</div><div class="where trunc">${esc(b.site)}</div><div class="id trunc">${esc(b.ref || 'No reference saved')}</div></div>` +
     `<div class="side">${b.reg ? plate(b.reg) : ''}${live && rel(b.date) && !b.cancelled ? `<span class="tag hi">${rel(b.date)}</span>` : ''}${b.cancelled ? '<span class="tag out">Cancelled</span>' : (S.cancelBusy === b.id || S.verifying === b.id) ? '<span class="tag out"><span class="spin"></span>Cancelling</span>' : b.cancelling && live ? '<span class="tag warn">Not finished</span>' : ''}</div>` +
     (!live || b.cancelled ? `<div class="foot"><button class="qbtn go" onclick="bookAgain('${esc(b.id)}')">Book again</button></div>` : '') +
-    (live && !b.cancelled && S.cancelBusy !== b.id && S.verifying !== b.id ? `<div class="foot">${b.cancelling && b.cancelUrl ? `<button class="qbtn go" onclick="cancelBk('${esc(b.id)}')">Finish cancelling</button>` : `<button class="qbtn go" onclick="showPass('${esc(b.id)}')">Show pass</button><button class="qbtn go" onclick="directions('${esc(b.site)}')">Directions</button><button class="qbtn" onclick="cancelBk('${esc(b.id)}')">Cancel booking</button>`}</div>` : '') +
+    (live && !b.cancelled && S.cancelBusy !== b.id && S.verifying !== b.id ? `<div class="foot">${b.cancelling && b.cancelUrl ? `<button class="qbtn go" onclick="cancelBk('${esc(b.id)}')">Finish cancelling</button>` : `<button class="qbtn go" onclick="showPass('${esc(b.id)}')">Show pass</button><button class="qbtn go" onclick="directions('${esc(b.site)}')">Directions</button><button class="qbtn" onclick="cancelBk('${esc(b.id)}')">Cancel</button>`}</div>` : '') +
     `</div></div></div>`;
   return hdr('Bookings', '', 'Your passes') +
     `<div class="label"><span>Upcoming</span>${up.length ? `<span class="mono">${up.length}</span>` : ''}</div>` +
