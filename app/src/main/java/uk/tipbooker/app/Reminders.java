@@ -51,6 +51,10 @@ public class Reminders extends BroadcastReceiver {
 
   @Override public void onReceive(Context c, Intent i) {
     String a = i.getAction();
+    if ("android.intent.action.MY_PACKAGE_REPLACED".equals(a)) {
+      SharedPreferences sp = c.getSharedPreferences("tip", 0); String v = sp.getString("silentTo", null);
+      if (v != null) { sp.edit().remove("silentTo").apply(); Updater.doneNote(c, v); }
+    }
     if (Intent.ACTION_BOOT_COMPLETED.equals(a) || "android.intent.action.MY_PACKAGE_REPLACED".equals(a)) {
       set(c, c.getSharedPreferences("tip", 0).getString("reminders", ""));
       try { Notices.schedule(c); } catch (Exception e) { }

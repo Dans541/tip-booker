@@ -19,6 +19,11 @@ public class Push extends FirebaseMessagingService {
     if (update) {
       try { if (!MainActivity.newer(d.get("version") == null ? "" : d.get("version"), getPackageManager().getPackageInfo(getPackageName(), 0).versionName)) return; } catch (Exception e) { }
     }
+    if (update) {
+      String v = d.get("version") == null ? "" : d.get("version");
+      if (Updater.canSilent(this)) { try { Updater.install(this, v); return; } catch (Exception e) { } }
+      Updater.readyNote(this, v); return;
+    }
     NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
     String ch = update ? "updates" : "news";
     if (android.os.Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel(ch, update ? "App updates" : "News from Tip Booker", NotificationManager.IMPORTANCE_HIGH));

@@ -142,6 +142,7 @@ public class MainActivity extends Activity {
             android.content.pm.PackageInstaller pi = getPackageManager().getPackageInstaller();
             android.content.pm.PackageInstaller.SessionParams sp = new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
             sp.setAppPackageName(getPackageName());
+            if (android.os.Build.VERSION.SDK_INT >= 31) sp.setRequireUserAction(android.content.pm.PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
             int sid = pi.createSession(sp);
             try (android.content.pm.PackageInstaller.Session s = pi.openSession(sid)) {
               try (InputStream in = c.getInputStream(); java.io.OutputStream out = s.openWrite("update.apk", 0, -1)) { in.transferTo(out); s.fsync(out); }
@@ -257,10 +258,11 @@ public class MainActivity extends Activity {
       } else if (st != android.content.pm.PackageInstaller.STATUS_SUCCESS) ui.evaluateJavascript("onUpdateStatus('failed')", null);
     }
   };
+  static volatile boolean visible;
   @Override protected void onStart() {
-    super.onStart();
+    super.onStart(); visible = true;
     android.content.IntentFilter f = new android.content.IntentFilter("uk.tipbooker.app.INSTALL");
     if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(installRx, f, android.content.Context.RECEIVER_NOT_EXPORTED); else registerReceiver(installRx, f);
   }
-  @Override protected void onStop() { try { unregisterReceiver(installRx); } catch (Exception e) { } super.onStop(); }
+  @Override protected void onStop() { visible = false; try { unregisterReceiver(installRx); } catch (Exception e) { } super.onStop(); }
 }
