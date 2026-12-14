@@ -1,8 +1,8 @@
 {
- "version": 4,
- "name": "1.9.3",
+ "version": 5,
+ "name": "1.9.5",
  "minApp": 16,
- "index": "b3fb121db124a5304cf83a739963e2ddd30a46dcb1f2aa6802102b5323c18e74",
+ "index": "d6d47a2463e39252abdd75875e9c9ed2422bb50fc465dfd9fd93be833bbb675c",
  "auto": "8d343fbb677704cffc22707e6b583fd7f815279dfca92ddab88bdd78f1f87be6",
- "sig": "MEUCIQDN9wArS/PsDn5D+PRTJj4uqrRaIjDe/cM/BQex9ZEwIAIgRgZBDyGroEoxZT/IYkj5ugBxz3/hnyZCzH5KimAFYm0="
+ "sig": "MEYCIQDZmpOJtDqkaONmzvRwbEWBoBarQ5JNJnXWU4cvZxlf/QIhAIlOamsr9c4a8d7S0tNUd+hbpVKLSRUacf+1+X9h2fpX"
 }

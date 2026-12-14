@@ -754,6 +754,11 @@ details.arch .list { margin-top: 8px; }
 .bk .foot { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line, rgba(127,127,127,.15)); }
 .bk .foot .qbtn { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 40px; padding: 0 8px; border-radius: 999px; font-size: 14px; font-weight: 600; background: color-mix(in srgb, var(--danger) 10%, transparent); display: flex; align-items: center; justify-content: center; text-align: center; }
 .bk .foot .qbtn.go { background: var(--accent-wash); }
+
+.upbox { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 12px 12px 12px 16px; border-radius: var(--r-lg); background: var(--surface); }
+.upbox > div { flex: 1; min-width: 0; } .upbox b { display: block; font-weight: 600; } .upbox span { font-size: 13px; color: var(--text-2); }
+.upbox .btn.sm { height: 40px; flex: none; padding: 0 18px; }
+.btn.ghost { background: var(--accent-wash); color: var(--accent); box-shadow: none; }
 </style></head>
 <body><div id="app"></div>
 <script>
@@ -1124,7 +1129,8 @@ function settingsView() {
     `<h2 class="sec">Vehicles</h2>` + vehicleEditor() +
     `<h2 class="sec">Addresses</h2>` + addressEditor() +
     `<p class="note" style="margin-top:24px">Everything is stored locally on this device only.</p>` +
-    `<p class="note" style="margin-top:4px">Version ${esc(appVersion())}</p>`;
+    `<div class="upbox"><div><b>Version ${esc(appVersion())}</b><span>${S.update ? 'Version ' + esc(S.update.version) + ' is ready' : S.upChecked ? 'You’re up to date' : 'Updates install automatically'}</span></div>` +
+    `<button class="btn sm ${S.update ? '' : 'ghost'}" ${S.upChecking || S.updating ? 'disabled' : ''} onclick="${S.update ? 'doUpdate()' : 'checkNow()'}">${S.upChecking || S.updating ? '<span class="spin"></span>' : S.update ? 'Update' : 'Check'}</button></div>`;
 }
 
 /* ---------- actions ---------- */
@@ -1271,13 +1277,24 @@ function passSwipe(el) {
 function fitRef(r) { if (!r) return; let s = parseFloat(getComputedStyle(r).fontSize); while (r.scrollWidth > r.clientWidth && s > 11) { s -= 0.5; r.style.fontSize = s + 'px'; } }
 function closePass() { const el = document.getElementById('pass'); if (!el) return; el.id = ''; el.classList.remove('open'); setTimeout(() => el.remove(), 250); try { App.bright(false); } catch (e) {} }
 // One version number for the user: the newer of the installed app and these screens (set by tools/ui.js).
-const UI_NAME = '1.9.3';
+const UI_NAME = '1.9.5';
 function appVersion() {
   let app = ''; try { app = App.appVersion(); } catch (e) {}
   const n = (v) => String(v || '0').split('.').map(Number), a = n(app), b = n(UI_NAME);
   for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0) ? app : UI_NAME; }
   return app || UI_NAME;
 }
+// Settings "Check" button: looks for a new app version and new screens right now.
+function checkNow() {
+  hap(); S.upChecking = true; S.upChecked = false; render();
+  let liveDone = false, appDone = false;
+  const finish = () => { if (!liveDone || !appDone) return; S.upChecking = false; S.upChecked = !S.update; render(); if (!S.update) toast('You’re up to date'); };
+  try { localStorage.upAt = Date.now(); App.checkUpdate(); } catch (e) {}
+  setTimeout(() => { appDone = true; finish(); }, 4000);   // checkUpdate calls onUpdate() only if there is something newer
+  try { App.checkLive(); } catch (e) { liveDone = true; }  // older apps: screens are still checked whenever the app is opened
+  setTimeout(() => { liveDone = true; finish(); }, 8000);
+}
+function onLiveChecked(got) { if (got) toast('Updating…'); }
 function withClosed(days) {
   if (days.length < 2) return days;
   const have = new Set(days.map((d) => d.date)), out = [], end = D(days[days.length - 1].date);

@@ -97,6 +97,12 @@ public class MainActivity extends Activity {
       // Read-only check of a council cancellation link: loads the page, never submits it.
       // "open" = the page still offers "Yes, cancel booking"; "cancelled" = it shows an error/no form; "unknown" = couldn't tell.
       @JavascriptInterface public void lastBooked(String t) { try { getSharedPreferences("tip", 0).edit().putLong("lastBooked", Long.parseLong(t)).apply(); } catch (Exception e) { } }
+      @JavascriptInterface public void checkLive() {
+        new Thread(() -> {
+          boolean got = Live.fetch(MainActivity.this);
+          runOnUiThread(() -> { ui.evaluateJavascript("onLiveChecked(" + got + ")", null); if (got) ui.postDelayed(MainActivity.this::applyLive, 900); });
+        }).start();
+      }
       @JavascriptInterface public void uiOk() { getSharedPreferences("tip", 0).edit().putInt("uiFails", 0).apply(); }
       @JavascriptInterface public int uiVersion() { return loadedUi; }
       @JavascriptInterface public String appVersion() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; } }
@@ -235,7 +241,7 @@ public class MainActivity extends Activity {
       @Override public void onPageFinished(WebView v, String u) { v.postDelayed(() -> ready[0] = true, 150); }
       @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v, android.webkit.WebResourceRequest r) {
         String html = liveHtml;
-        if (html != null && "file:///android_asset/index.html".equals(r.getUrl().toString()))
+        if (html != null && "file:///android_asset/index.html".equals(r.getUrl().toString().split("\\?")[0]))
           return new android.webkit.WebResourceResponse("text/html", "utf-8", new java.io.ByteArrayInputStream(html.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         return null;
       }
@@ -279,13 +285,16 @@ public class MainActivity extends Activity {
     }
   };
   static volatile boolean visible;
+  // switch to the newest screens: load them fresh, never from the WebView's cache of the old page
+  void applyLive() {
+    autoJs = Live.file(this, "auto.js"); liveHtml = Live.active(this) ? Live.file(this, "index.html") : null; loadedUi = Live.current(this);
+    ui.clearCache(false);
+    ui.loadUrl("file:///android_asset/index.html?v=" + loadedUi);
+  }
   @Override protected void onStart() {
     super.onStart(); visible = true;
     // a newer live version arrived while the app was in the background: switch to it now
-    if (ui != null && loadedUi > 0 && Live.current(this) > loadedUi) {
-      autoJs = Live.file(this, "auto.js"); liveHtml = Live.active(this) ? Live.file(this, "index.html") : null; loadedUi = Live.current(this);
-      ui.reload();
-    }
+    if (ui != null && loadedUi > 0 && Live.current(this) > loadedUi) applyLive();
     android.content.IntentFilter f = new android.content.IntentFilter("uk.tipbooker.app.INSTALL");
     if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(installRx, f, android.content.Context.RECEIVER_NOT_EXPORTED); else registerReceiver(installRx, f);
   }
