@@ -32,6 +32,7 @@ public class Notices extends JobService {
   @Override public boolean onStopJob(JobParameters p) { return true; }
 
   static void check(Context c) {
+    CheckIn.maybe(c);
     try {
       java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL(URL + "?t=" + (System.currentTimeMillis() / 300000)).openConnection();
       h.setRequestProperty("User-Agent", "TipBooker"); h.setConnectTimeout(15000); h.setReadTimeout(15000); h.setUseCaches(false);

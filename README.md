@@ -14,6 +14,8 @@ Download the latest `TipBooker.apk` from [Releases](../../releases) and open it 
 
 Your name, email, vehicles, addresses and bookings are stored only on your phone. They are sent only to Cornwall Council, as part of the booking form. App backups are disabled.
 
+Once a day the app sends an anonymous check-in to Firebase: a random id made on the phone, the app version, the screens version and the time. Nothing else. It's used only to count how many phones run the app (`node tools/stats.js`). The database rules are in `firestore.rules`: phones can only write their own check-in, and nobody can read them except the publisher.
+
 ## Features
 
 - Book in four steps: waste type, centre, day and time, confirm

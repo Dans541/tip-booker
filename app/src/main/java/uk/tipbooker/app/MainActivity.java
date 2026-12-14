@@ -288,5 +288,5 @@ public class MainActivity extends Activity {
     android.content.IntentFilter f = new android.content.IntentFilter("uk.tipbooker.app.INSTALL");
     if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(installRx, f, android.content.Context.RECEIVER_NOT_EXPORTED); else registerReceiver(installRx, f);
   }
-  @Override protected void onStop() { visible = false; try { unregisterReceiver(installRx); } catch (Exception e) { } super.onStop(); }
+  @Override protected void onStop() { visible = false; new Thread(() -> Live.fetch(getApplicationContext())).start(); try { unregisterReceiver(installRx); } catch (Exception e) { } super.onStop(); }
 }

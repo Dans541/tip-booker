@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Anonymous daily check-in from the Tip Booker app: a random install id, app version, screens version, time.
+    // Phones can create or update their own entry with exactly these fields. Nobody can read, list or delete.
+    match /installs/{id} {
+      allow create, update: if id.matches('^[a-f0-9]{32}$')
+        && request.resource.data.keys().hasOnly(['app', 'ui', 'seen'])
+        && request.resource.data.app is string && request.resource.data.app.size() < 16
+        && request.resource.data.ui is int
+        && request.resource.data.seen is timestamp;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

@@ -1,0 +1,27 @@
+// How many phones use Tip Booker, from their anonymous daily check-ins.
+//   node tools/stats.js
+// Needs the Firebase admin key at ~/.tipbooker/firebase-admin.json (never commit it).
+const fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
+const key = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.tipbooker', 'firebase-admin.json'), 'utf8'));
+const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
+async function token() {
+  const now = Math.floor(Date.now() / 1000);
+  const h = b64({ alg: 'RS256', typ: 'JWT' }), b = b64({ iss: key.client_email, scope: 'https://www.googleapis.com/auth/datastore', aud: key.token_uri, iat: now, exp: now + 3600 });
+  const s = crypto.createSign('RSA-SHA256').update(h + '.' + b).sign(key.private_key, 'base64url');
+  const r = await fetch(key.token_uri, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${h}.${b}.${s}` }) });
+  return (await r.json()).access_token;
+}
+(async () => {
+  const t = await token(); let docs = [], page = '';
+  do {
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${key.project_id}/databases/(default)/documents/installs?pageSize=300${page ? '&pageToken=' + page : ''}`, { headers: { Authorization: 'Bearer ' + t } });
+    const j = await r.json(); if (j.error) { console.log(j.error.message); return; }
+    docs = docs.concat(j.documents || []); page = j.nextPageToken;
+  } while (page);
+  const now = Date.now(), day = 86400e3;
+  const rows = docs.map((d) => ({ app: d.fields.app.stringValue, ui: +d.fields.ui.integerValue, seen: Date.parse(d.fields.seen.timestampValue) }));
+  const active = rows.filter((r) => now - r.seen < 30 * day);
+  console.log(`Phones seen in the last 30 days: ${active.length}  (last 7 days: ${rows.filter((r) => now - r.seen < 7 * day).length}, ever: ${rows.length})`);
+  const by = {}; active.forEach((r) => { const k = `app ${r.app} · screens ${r.ui}`; by[k] = (by[k] || 0) + 1; });
+  Object.entries(by).sort().forEach(([k, n]) => console.log(`  ${k}: ${n}`));
+})();
