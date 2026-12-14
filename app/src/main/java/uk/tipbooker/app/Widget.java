@@ -22,8 +22,8 @@ public class Widget extends AppWidgetProvider {
     RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
     v.setTextViewText(R.id.w_label, title.isEmpty() ? "Tip Booker" : "Next tip run");
     v.setTextViewText(R.id.w_title, title.isEmpty() ? "No upcoming bookings" : title);
-    v.setTextViewText(R.id.w_sub, title.isEmpty() ? "Tap to book a slot" : sub);
-    Intent i = new Intent(c, MainActivity.class);
+    v.setTextViewText(R.id.w_sub, title.isEmpty() ? "Tap to book a slot" : sub + " · tap for pass");
+    Intent i = new Intent(c, MainActivity.class).putExtra("pass", !title.isEmpty()).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
     v.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
     AppWidgetManager m = AppWidgetManager.getInstance(c);
     m.updateAppWidget(new ComponentName(c, Widget.class), v);

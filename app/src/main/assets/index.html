@@ -731,6 +731,14 @@ details.arch .list { margin-top: 8px; }
 .pass-hint { font-size: 13px; color: #828C86; margin-top: 16px; }
 .bk[onclick] { cursor: pointer; }
 .foot { gap: 18px; }
+
+.npass { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; padding: 6px 6px 6px 14px; border-radius: var(--r-lg); background: var(--accent-wash); cursor: pointer; }
+.npass > div { flex: 1; min-width: 0; line-height: 1.25; } .npass span { display: block; font-size: 12.5px; color: var(--text-2); }
+.npass b { display: block; font-size: 16px; font-weight: 600; color: var(--accent); }
+.npass .btn.sm { height: 40px; flex: none; padding: 0 16px; }
+.npass span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#page:has(.npass) .wgrid .s { -webkit-line-clamp: 1; }
+#page:has(.npass) .wgrid .item { padding-top: 10px; padding-bottom: 10px; }
 </style></head>
 <body><div id="app"></div>
 <script>
@@ -978,7 +986,7 @@ const swipeRow = (k, i, inner) => `<div class="sw-wrap"><div class="sw-bg">Remov
 /* ---------- book flow ---------- */
 function bookView() {
   if (S.step === 'waste') return {
-    h: hdr('What are you taking?', '', 'Step 1 of 4') + prog(1) +
+    h: hdr('What are you taking?', '', 'Step 1 of 4') + nextPass() + prog(1) +
       `<div class="card list wgrid">` + WASTE.map(([n, sub, ico], k) => { const id = WASTE_ID[k], on = S.waste.has(id);
         return `<button class="item ${on ? 'on' : ''}" onclick="tog(${id})"><span class="w-ico">${I[ico]}</span><div class="t"><b>${esc(n)}</b>${sub ? `<div class="s">${esc(sub)}</div>` : ''}</div><span class="check">${on ? I.tick : ''}</span></button>`; }).join('') + `</div>`,
     bar: `<button class="btn" ${S.waste.size ? '' : 'disabled'} onclick="loadSites()">${S.waste.size ? `Continue (${S.waste.size} selected)` : 'Choose what you’re taking'}</button>` };
@@ -1205,6 +1213,14 @@ function showPass(id) {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('open'));
   try { App.bright(true); } catch (e) {}
 }
+// Next upcoming booking, shown as a slim card at the top of the Book tab with a Show pass button.
+function nextBooking() { return saved().filter((b) => !b.cancelled && b.date >= today).sort((a, b) => (a.date + a.slot).localeCompare(b.date + b.slot))[0]; }
+function nextPass() {
+  const b = nextBooking(); if (!b) return '';
+  const d = D(b.date), day = b.date === today ? 'Today' : d.toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' });
+  return `<div class="npass" onclick="showPass('${esc(b.id)}')"><div><b>${esc(day)} · ${esc((b.slot || '').slice(0, 5))}</b><span>Next tip run · ${esc(b.site)}</span></div><button class="btn sm">Show pass</button></div>`;
+}
+function openNextPass() { const b = nextBooking(); if (b) showPass(b.id); }
 function closePass() { const el = document.getElementById('pass'); if (!el) return; el.id = ''; el.classList.remove('open'); setTimeout(() => el.remove(), 250); try { App.bright(false); } catch (e) {} }
 function withClosed(days) {
   if (days.length < 2) return days;
@@ -1393,5 +1409,6 @@ document.addEventListener('touchend', () => {
 });
 
 render();
+try { if (App.launchPass()) openNextPass(); } catch (e) {}
 setTimeout(() => { checkCancels(true); pushWidget(); upCheck(); try { if (CFG.watch && !App.watching()) onWatchEnded(); } catch (e) {} }, 1500);
 </script></body></html>
