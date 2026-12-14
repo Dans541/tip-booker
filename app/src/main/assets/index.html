@@ -739,6 +739,16 @@ details.arch .list { margin-top: 8px; }
 .npass span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #page:has(.npass) .wgrid .s { -webkit-line-clamp: 1; }
 #page:has(.npass) .wgrid .item { padding-top: 10px; padding-bottom: 10px; }
+
+.qbook { cursor: pointer; display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-width: 0; margin: 0 0 10px; padding: 0 14px; height: 44px; overflow: hidden; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-sm, 0 1px 3px rgba(0,0,0,.06)); text-align: left; color: var(--text); }
+.qb-ico { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-wash); color: var(--accent); font-weight: 700; flex: none; }
+.qb-t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14.5px; color: var(--text-2); } .qb-t b { color: var(--text); font-weight: 600; }
+.qb-go { color: var(--text-3, #999); font-size: 22px; }
+#page:has(.qbook) .wgrid .s { -webkit-line-clamp: 1; }
+#page:has(.qbook) .wgrid .item { padding-top: 10px; padding-bottom: 10px; }
+#page:has(.qbook):has(.npass) .wgrid .item { padding-top: 8px; padding-bottom: 8px; }
+#page:has(.qbook):has(.npass) .wgrid .w-ico { width: 34px; height: 34px; }
+.pass-dir { display: block; width: 100%; height: 48px; margin-top: 14px; border-radius: 999px; background: #0B7A67; color: #fff; font-size: 17px; font-weight: 600; }
 </style></head>
 <body><div id="app"></div>
 <script>
@@ -986,7 +996,7 @@ const swipeRow = (k, i, inner) => `<div class="sw-wrap"><div class="sw-bg">Remov
 /* ---------- book flow ---------- */
 function bookView() {
   if (S.step === 'waste') return {
-    h: hdr('What are you taking?', '', 'Step 1 of 4') + nextPass() + prog(1) +
+    h: hdr('What are you taking?', '', 'Step 1 of 4') + nextPass() + quickBook() + prog(1) +
       `<div class="card list wgrid">` + WASTE.map(([n, sub, ico], k) => { const id = WASTE_ID[k], on = S.waste.has(id);
         return `<button class="item ${on ? 'on' : ''}" onclick="tog(${id})"><span class="w-ico">${I[ico]}</span><div class="t"><b>${esc(n)}</b>${sub ? `<div class="s">${esc(sub)}</div>` : ''}</div><span class="check">${on ? I.tick : ''}</span></button>`; }).join('') + `</div>`,
     bar: `<button class="btn" ${S.waste.size ? '' : 'disabled'} onclick="loadSites()">${S.waste.size ? `Continue (${S.waste.size} selected)` : 'Choose what you’re taking'}</button>` };
@@ -1087,7 +1097,7 @@ function bookingsView() {
     `<div style="min-width:0"><div class="when trunc">${esc(fmtShort(b.date))}</div><div class="where trunc">${esc(b.site)}</div><div class="id trunc">${esc(b.ref || 'No reference saved')}</div></div>` +
     `<div class="side">${b.reg ? plate(b.reg) : ''}${live && rel(b.date) && !b.cancelled ? `<span class="tag hi">${rel(b.date)}</span>` : ''}${b.cancelled ? '<span class="tag out">Cancelled</span>' : (S.cancelBusy === b.id || S.verifying === b.id) ? '<span class="tag out"><span class="spin"></span>Cancelling</span>' : b.cancelling && live ? '<span class="tag warn">Not finished</span>' : ''}</div>` +
     (!live || b.cancelled ? `<div class="foot"><button class="qbtn go" onclick="bookAgain('${esc(b.id)}')">Book again</button></div>` : '') +
-    (live && !b.cancelled && S.cancelBusy !== b.id && S.verifying !== b.id ? `<div class="foot">${b.cancelling && b.cancelUrl ? `<button class="qbtn go" onclick="cancelBk('${esc(b.id)}')">Finish cancelling</button>` : `<button class="qbtn go" onclick="showPass('${esc(b.id)}')">Show pass</button><button class="qbtn" onclick="cancelBk('${esc(b.id)}')">Cancel booking</button>`}</div>` : '') +
+    (live && !b.cancelled && S.cancelBusy !== b.id && S.verifying !== b.id ? `<div class="foot">${b.cancelling && b.cancelUrl ? `<button class="qbtn go" onclick="cancelBk('${esc(b.id)}')">Finish cancelling</button>` : `<button class="qbtn go" onclick="showPass('${esc(b.id)}')">Show pass</button><button class="qbtn go" onclick="directions('${esc(b.site)}')">Directions</button><button class="qbtn" onclick="cancelBk('${esc(b.id)}')">Cancel booking</button>`}</div>` : '') +
     `</div></div></div>`;
   return hdr('Bookings', '', 'Your passes') +
     `<div class="label"><span>Upcoming</span>${up.length ? `<span class="mono">${up.length}</span>` : ''}</div>` +
@@ -1209,6 +1219,7 @@ function showPass(id) {
     <div class="pass-ref-k">Booking reference</div>
     <button class="pass-ref" onclick="S.booking=saved().find((x)=>x.id==='${esc(b.id)}');copyRef()">${esc(b.ref || 'Not saved – see your email')}</button>
     ${CFG.name ? `<div class="pass-name">${esc(CFG.name)}</div>` : ''}
+    <button class="pass-dir" onclick="directions('${esc(b.site)}')">Directions</button>
     <div class="pass-hint">Show this to staff at the gate · swipe to close</div></div>`;
   document.body.appendChild(el); fitRef(el.querySelector('.pass-ref')); passSwipe(el); requestAnimationFrame(() => el.classList.add('open'));
   try { App.bright(true); } catch (e) {}
@@ -1220,6 +1231,16 @@ function nextPass() {
   const d = D(b.date), day = b.date === today ? 'Today' : d.toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' });
   return `<div class="npass" onclick="showPass('${esc(b.id)}')"><div><b>${esc(day)} · ${esc((b.slot || '').slice(0, 5))}</b><span>Next tip run · ${esc(b.site)}</span></div><button class="btn sm">Show pass</button></div>`;
 }
+// Quick book: repeats your most recent booking's waste types and centre, straight to picking a time.
+function lastBooking() { return saved().filter((b) => b.site && (b.waste || []).length).sort((a, b) => (b.id > a.id ? 1 : -1))[0]; }
+function quickBook() {
+  const b = lastBooking(); if (!b) return '';
+  const w = b.waste.map((id) => (WASTE[WASTE_ID.indexOf(id)] || [''])[0]).filter(Boolean);
+  const what = w.length > 1 ? w[0] + ' +' + (w.length - 1) : w[0] || 'Usual';
+  return `<div class="qbook" role="button" onclick="bookAgain('${esc(b.id)}')"><span class="qb-ico">↻</span><span class="qb-t"><b>Book usual</b> · ${esc(what)} · ${esc(b.site)}</span><span class="qb-go">›</span></div>`;
+}
+// Directions: opens Google Maps for the recycling centre.
+function directions(site) { hap(); try { App.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(site + ' household waste recycling centre Cornwall')); } catch (e) {} }
 function openNextPass() { const b = nextBooking(); if (b) showPass(b.id); }
 // Swipe the pass up or down to dismiss it.
 function passSwipe(el) {
