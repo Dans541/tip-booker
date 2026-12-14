@@ -1277,7 +1277,7 @@ function passSwipe(el) {
 function fitRef(r) { if (!r) return; let s = parseFloat(getComputedStyle(r).fontSize); while (r.scrollWidth > r.clientWidth && s > 11) { s -= 0.5; r.style.fontSize = s + 'px'; } }
 function closePass() { const el = document.getElementById('pass'); if (!el) return; el.id = ''; el.classList.remove('open'); setTimeout(() => el.remove(), 250); try { App.bright(false); } catch (e) {} }
 // One version number for the user: the newer of the installed app and these screens (set by tools/ui.js).
-const UI_NAME = '1.9.5';
+const UI_NAME = '1.9.7';
 function appVersion() {
   let app = ''; try { app = App.appVersion(); } catch (e) {}
   const n = (v) => String(v || '0').split('.').map(Number), a = n(app), b = n(UI_NAME);
