@@ -726,7 +726,7 @@ details.arch .list { margin-top: 8px; }
 .pass-date { font-size: 18px; color: #2A332F; margin-top: 8px; } .pass-date b { color: #0B7A67; }
 .pass-plate { display: inline-block; margin-top: 20px; background: #FFD400; color: #0B0D0C; font-weight: 700; font-size: clamp(30px, 9vw, 40px); letter-spacing: .06em; padding: 8px 18px 6px; border-radius: 8px; box-shadow: inset 0 0 0 2px rgba(0,0,0,.2); }
 .pass-ref-k { font-size: 13px; color: #525B56; margin-top: 22px; }
-.pass-ref { display: block; width: 100%; margin-top: 6px; padding: 12px 8px; border-radius: 14px; background: #EFF1EE; font-size: clamp(16px, 4.8vw, 21px); font-weight: 600; letter-spacing: .02em; text-align: center; word-break: break-all; color: #0F1412; }
+.pass-ref { display: block; width: 100%; margin-top: 6px; padding: 12px 8px; border-radius: 14px; background: #EFF1EE; font-size: clamp(16px, 4.8vw, 21px); font-weight: 600; letter-spacing: 0; text-align: center; white-space: nowrap; overflow: hidden; color: #0F1412; }
 .pass-name { font-size: 16px; margin-top: 14px; color: #2A332F; }
 .pass-hint { font-size: 13px; color: #828C86; margin-top: 16px; }
 .bk[onclick] { cursor: pointer; }
@@ -1210,7 +1210,7 @@ function showPass(id) {
     <button class="pass-ref" onclick="S.booking=saved().find((x)=>x.id==='${esc(b.id)}');copyRef()">${esc(b.ref || 'Not saved – see your email')}</button>
     ${CFG.name ? `<div class="pass-name">${esc(CFG.name)}</div>` : ''}
     <div class="pass-hint">Show this to staff at the gate</div></div>`;
-  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('open'));
+  document.body.appendChild(el); fitRef(el.querySelector('.pass-ref')); requestAnimationFrame(() => el.classList.add('open'));
   try { App.bright(true); } catch (e) {}
 }
 // Next upcoming booking, shown as a slim card at the top of the Book tab with a Show pass button.
@@ -1221,6 +1221,8 @@ function nextPass() {
   return `<div class="npass" onclick="showPass('${esc(b.id)}')"><div><b>${esc(day)} · ${esc((b.slot || '').slice(0, 5))}</b><span>Next tip run · ${esc(b.site)}</span></div><button class="btn sm">Show pass</button></div>`;
 }
 function openNextPass() { const b = nextBooking(); if (b) showPass(b.id); }
+// Shrinks the reference text until it fits on one line.
+function fitRef(r) { if (!r) return; let s = parseFloat(getComputedStyle(r).fontSize); while (r.scrollWidth > r.clientWidth && s > 11) { s -= 0.5; r.style.fontSize = s + 'px'; } }
 function closePass() { const el = document.getElementById('pass'); if (!el) return; el.id = ''; el.classList.remove('open'); setTimeout(() => el.remove(), 250); try { App.bright(false); } catch (e) {} }
 function withClosed(days) {
   if (days.length < 2) return days;
