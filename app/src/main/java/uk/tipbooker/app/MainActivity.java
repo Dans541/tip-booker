@@ -250,7 +250,7 @@ public class MainActivity extends Activity {
     root.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
       @Override public boolean onPreDraw() { if (!ready[0]) return false; root.getViewTreeObserver().removeOnPreDrawListener(this); return true; }
     });
-    ui.loadUrl("file:///android_asset/index.html");
+    loadScreens();
   }
 
   void toUi(String json) {
@@ -285,11 +285,18 @@ public class MainActivity extends Activity {
     }
   };
   static volatile boolean visible;
+  // Shows the newest screens. Downloaded (live) screens are handed to the WebView directly, with the same base
+  // address as the built-in ones so fonts, images and saved data (localStorage) stay exactly where they were.
+  void loadScreens() {
+    String html = liveHtml;
+    if (html != null) ui.loadDataWithBaseURL("file:///android_asset/index.html", html, "text/html", "utf-8", null);
+    else ui.loadUrl("file:///android_asset/index.html");
+  }
   // switch to the newest screens: load them fresh, never from the WebView's cache of the old page
   void applyLive() {
     autoJs = Live.file(this, "auto.js"); liveHtml = Live.active(this) ? Live.file(this, "index.html") : null; loadedUi = Live.current(this);
     ui.clearCache(false);
-    ui.loadUrl("file:///android_asset/index.html?v=" + loadedUi);
+    loadScreens();
   }
   @Override protected void onStart() {
     super.onStart(); visible = true;

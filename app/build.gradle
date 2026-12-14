@@ -8,7 +8,7 @@ def ks = new Properties(); if (ksFile.exists()) ksFile.withInputStream { ks.load
 android {
   namespace 'uk.tipbooker.app'
   compileSdk 35
-  defaultConfig { applicationId 'uk.tipbooker.app'; minSdk 24; targetSdk 35; versionCode 19; versionName '1.9.4'
+  defaultConfig { applicationId 'uk.tipbooker.app'; minSdk 24; targetSdk 35; versionCode 20; versionName '1.9.6'
     buildConfigField 'String', 'FB_APP_ID', '"' + (fb.appId ?: '') + '"'
     buildConfigField 'String', 'FB_API_KEY', '"' + (fb.apiKey ?: '') + '"'
     buildConfigField 'String', 'FB_PROJECT', '"' + (fb.projectId ?: '') + '"'
