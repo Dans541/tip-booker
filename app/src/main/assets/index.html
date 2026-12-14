@@ -815,6 +815,8 @@ const save = (b) => { localStorage.bookings = JSON.stringify(b); pushWidget(b); 
 function pushWidget(all) {
   const n = (all || saved()).filter((b) => !b.cancelled && b.date >= today).sort((a, b) => (a.date + a.slot).localeCompare(b.date + b.slot))[0];
   try { App.reminders(JSON.stringify((all || saved()).filter((b) => !b.cancelled && b.date >= today && /^\d\d:\d\d/.test(b.slot || '')).map((b) => ({ id:b.id, date:b.date, slot:b.slot, site:b.site, reg:regFmt(b.reg) })))); } catch (e) {}
+  // for the anonymous check-in: only when the most recent booking was made (a time), never its details
+  try { App.lastBooked(String(Math.max(0, ...(all || saved()).map((b) => +b.id || 0)))); } catch (e) {}
   try { App.widget(n ? JSON.stringify({ title:fmtShort(n.date) + ' · ' + (n.slot || '').slice(0, 5), sub:n.site + ' · ' + regFmt(n.reg) }) : ''); } catch (e) {}
 }
 const today = new Date().toISOString().slice(0, 10);

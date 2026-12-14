@@ -19,9 +19,14 @@ async function token() {
     docs = docs.concat(j.documents || []); page = j.nextPageToken;
   } while (page);
   const now = Date.now(), day = 86400e3;
-  const rows = docs.map((d) => ({ app: d.fields.app.stringValue, ui: +d.fields.ui.integerValue, seen: Date.parse(d.fields.seen.timestampValue) }));
+  const f = (d, k, t) => (d.fields[k] || {})[t];
+  const rows = docs.map((d) => ({ app: f(d, 'app', 'stringValue'), ui: +f(d, 'ui', 'integerValue'), seen: Date.parse(f(d, 'seen', 'timestampValue')),
+    model: f(d, 'model', 'stringValue') || 'unknown phone', android: f(d, 'android', 'stringValue') || '?', active: f(d, 'active', 'booleanValue') }));
   const active = rows.filter((r) => now - r.seen < 30 * day);
   console.log(`Phones seen in the last 30 days: ${active.length}  (last 7 days: ${rows.filter((r) => now - r.seen < 7 * day).length}, ever: ${rows.length})`);
   const by = {}; active.forEach((r) => { const k = `app ${r.app} · screens ${r.ui}`; by[k] = (by[k] || 0) + 1; });
   Object.entries(by).sort().forEach(([k, n]) => console.log(`  ${k}: ${n}`));
+  console.log(`Booked in the last 30 days: ${active.filter((r) => r.active).length} of ${active.length}`);
+  console.log('Phones:');
+  active.sort((a, b) => b.seen - a.seen).forEach((r) => console.log(`  ${r.model} · Android ${r.android} · app ${r.app} · screens ${r.ui} · ${r.active ? 'booked recently' : 'no recent booking'} · last seen ${new Date(r.seen).toLocaleString('en-GB', { timeZone: 'Europe/London' })}`));
 })();

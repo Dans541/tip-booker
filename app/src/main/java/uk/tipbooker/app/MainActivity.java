@@ -96,6 +96,7 @@ public class MainActivity extends Activity {
       }); }
       // Read-only check of a council cancellation link: loads the page, never submits it.
       // "open" = the page still offers "Yes, cancel booking"; "cancelled" = it shows an error/no form; "unknown" = couldn't tell.
+      @JavascriptInterface public void lastBooked(String t) { try { getSharedPreferences("tip", 0).edit().putLong("lastBooked", Long.parseLong(t)).apply(); } catch (Exception e) { } }
       @JavascriptInterface public void uiOk() { getSharedPreferences("tip", 0).edit().putInt("uiFails", 0).apply(); }
       @JavascriptInterface public int uiVersion() { return loadedUi; }
       @JavascriptInterface public String appVersion() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; } }

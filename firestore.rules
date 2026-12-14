@@ -1,11 +1,15 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Anonymous daily check-in from the Tip Booker app: a random install id, app version, screens version, time.
+    // Anonymous daily check-in from the Tip Booker app: a random install id, app version, screens version, time,
+    // phone model, Android version, and whether a booking was made in the last 30 days (yes/no).
     // Phones can create or update their own entry with exactly these fields. Nobody can read, list or delete.
     match /installs/{id} {
       allow create, update: if id.matches('^[a-f0-9]{32}$')
-        && request.resource.data.keys().hasOnly(['app', 'ui', 'seen'])
+        && request.resource.data.keys().hasOnly(['app', 'ui', 'seen', 'model', 'android', 'active'])
+        && (!('model' in request.resource.data) || (request.resource.data.model is string && request.resource.data.model.size() < 60))
+        && (!('android' in request.resource.data) || (request.resource.data.android is string && request.resource.data.android.size() < 12))
+        && (!('active' in request.resource.data) || request.resource.data.active is bool)
         && request.resource.data.app is string && request.resource.data.app.size() < 16
         && request.resource.data.ui is int
         && request.resource.data.seen is timestamp;
