@@ -25,8 +25,22 @@ public class Notices extends JobService {
       .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(30 * 60 * 1000L).setPersisted(true).build());
   }
 
+  // After a screens push, GitHub's cache can still serve the old screens for a few minutes,
+  // so check again at about 2, 5 and 10 minutes (a quick no-op once the new screens are in).
+  static final int RETRY = 44;
+  static final long[] RETRY_MIN = { 2, 5, 10 };
+  static void retryLive(Context c) {
+    JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+    for (int i = 0; i < RETRY_MIN.length; i++) {
+      js.schedule(new JobInfo.Builder(RETRY + i, new ComponentName(c, Notices.class))
+        .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setMinimumLatency(RETRY_MIN[i] * 60_000L)
+        .setOverrideDeadline((RETRY_MIN[i] + 5) * 60_000L).build());
+    }
+  }
+
   @Override public boolean onStartJob(JobParameters p) {
-    new Thread(() -> { check(this); jobFinished(p, false); }).start();
+    final int id = p.getJobId();
+    new Thread(() -> { if (id >= RETRY && id < RETRY + RETRY_MIN.length) Live.fetch(this); else check(this); jobFinished(p, false); }).start();
     return true;
   }
   @Override public boolean onStopJob(JobParameters p) { return true; }
