@@ -1135,7 +1135,7 @@ function closure(s) {
 // Closest centre first: straight-line distance from the centre of your postcode area to the centre's town.
 // Public location data built into the screens; your postcode never leaves the phone.
 const GEO_OC = {"TR1":[50.263,-5.054],"TR2":[50.255,-4.95],"TR3":[50.218,-5.112],"TR4":[50.287,-5.138],"TR5":[50.31,-5.198],"TR6":[50.342,-5.153],"TR7":[50.414,-5.074],"TR8":[50.401,-5.041],"TR9":[50.413,-4.935],"TR10":[50.168,-5.119],"TR11":[50.15,-5.088],"TR12":[50.042,-5.179],"TR13":[50.11,-5.287],"TR14":[50.211,-5.297],"TR15":[50.233,-5.238],"TR16":[50.233,-5.222],"TR17":[50.125,-5.468],"TR18":[50.117,-5.542],"TR19":[50.1,-5.632],"TR20":[50.132,-5.488],"TR21":[49.919,-6.299],"TR22":[49.895,-6.341],"TR23":[49.954,-6.353],"TR24":[49.955,-6.336],"TR25":[49.964,-6.293],"TR26":[50.203,-5.479],"TR27":[50.183,-5.404],"PL10":[50.345,-4.211],"PL11":[50.373,-4.256],"PL12":[50.42,-4.25],"PL13":[50.359,-4.475],"PL14":[50.464,-4.466],"PL15":[50.633,-4.397],"PL16":[50.646,-4.266],"PL17":[50.515,-4.31],"PL18":[50.515,-4.222],"PL19":[50.556,-4.155],"PL20":[50.5,-4.1],"PL21":[50.385,-3.918],"PL22":[50.404,-4.652],"PL23":[50.338,-4.637],"PL24":[50.355,-4.711],"PL25":[50.341,-4.78],"PL26":[50.346,-4.827],"PL27":[50.523,-4.876],"PL28":[50.533,-4.968],"PL29":[50.586,-4.83],"PL30":[50.502,-4.729],"PL31":[50.469,-4.723],"PL32":[50.633,-4.662],"PL33":[50.622,-4.732],"PL34":[50.66,-4.745],"PL35":[50.685,-4.685],"EX22":[50.828,-4.368],"EX23":[50.824,-4.532]};
-const GEO_SITES = {"Bodmin":[50.471,-4.718],"Bude":[50.831,-4.545],"Falmouth":[50.153,-5.074],"Helston":[50.101,-5.274],"Launceston":[50.636,-4.361],"Newquay":[50.414,-5.082],"Saltash":[50.409,-4.212],"St Austell":[50.338,-4.791],"St Erth":[50.165,-5.431]};
+const GEO_SITES = {"Bodmin":[50.471,-4.718],"Bude":[50.831,-4.545],"Falmouth":[50.153,-5.074],"Helston":[50.101,-5.274],"Launceston":[50.636,-4.361],"Newquay":[50.414,-5.082],"Saltash":[50.409,-4.212],"St Austell":[50.338,-4.791],"St Erth":[50.165,-5.431],"United Downs":[50.239,-5.186],"St Day":[50.239,-5.186]};
 function siteMiles(s) {
   const pc = String(ME().postcode || '').toUpperCase().replace(/\s+/g, ''), oc = pc.length > 3 ? pc.slice(0, -3) : '';
   const me = GEO_OC[oc], key = Object.keys(GEO_SITES).find((k) => String(s.name || '').toLowerCase().includes(k.toLowerCase())), c = key && GEO_SITES[key];
@@ -1350,7 +1350,7 @@ function passSwipe(el) {
 function fitRef(r) { if (!r) return; let s = parseFloat(getComputedStyle(r).fontSize); while (r.scrollWidth > r.clientWidth && s > 11) { s -= 0.5; r.style.fontSize = s + 'px'; } }
 function closePass() { const el = document.getElementById('pass'); if (!el) return; el.id = ''; el.classList.remove('open'); setTimeout(() => el.remove(), 250); try { App.bright(false); } catch (e) {} }
 // One version number for the user: the newer of the installed app and these screens (set by tools/ui.js).
-const UI_NAME = '1.9.12';
+const UI_NAME = '1.9.13';
 function appVersion() {
   let app = ''; try { app = App.appVersion(); } catch (e) {}
   const n = (v) => String(v || '0').split('.').map(Number), a = n(app), b = n(UI_NAME);
