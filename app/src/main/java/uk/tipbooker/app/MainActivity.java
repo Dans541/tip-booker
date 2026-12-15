@@ -103,6 +103,7 @@ public class MainActivity extends Activity {
           runOnUiThread(() -> { ui.evaluateJavascript("onLiveChecked(" + got + ")", null); if (got) ui.postDelayed(MainActivity.this::applyLive, 900); });
         }).start();
       }
+      @JavascriptInterface public void reportError(String where, String msg) { Errors.report(MainActivity.this, where, msg); }
       @JavascriptInterface public void uiOk() { getSharedPreferences("tip", 0).edit().putInt("uiFails", 0).apply(); }
       @JavascriptInterface public int uiVersion() { return loadedUi; }
       @JavascriptInterface public String appVersion() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; } }
@@ -305,5 +306,5 @@ public class MainActivity extends Activity {
     android.content.IntentFilter f = new android.content.IntentFilter("uk.tipbooker.app.INSTALL");
     if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(installRx, f, android.content.Context.RECEIVER_NOT_EXPORTED); else registerReceiver(installRx, f);
   }
-  @Override protected void onStop() { visible = false; new Thread(() -> Live.fetch(getApplicationContext())).start(); try { unregisterReceiver(installRx); } catch (Exception e) { } super.onStop(); }
+  @Override protected void onStop() { visible = false; new Thread(() -> { Live.fetch(getApplicationContext()); Errors.flush(getApplicationContext()); }).start(); try { unregisterReceiver(installRx); } catch (Exception e) { } super.onStop(); }
 }

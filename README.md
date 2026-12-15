@@ -72,3 +72,11 @@ gradle assembleRelease
 ```
 
 Release signing reads `~/.tipbooker/keystore.properties`, which is not part of this repository.
+
+## Problem reports
+
+If the app crashes, a screen hits an error, or a booking fails, the app sends an anonymous report: where it happened, the error text, the app version, phone model, Android version and the time. Before sending, it removes your saved name, email, vehicles and addresses, plus anything that looks like an email, postcode, number plate or long number. At most 10 reports a day from one phone. Reports can only be created; nobody can read them except the publisher.
+
+## Centre closures
+
+`closures.json` lists temporary closures, shown on the "Which centre?" list from a week ahead. Add one with `node tools/closure.js <repo> "Newquay" 2026-12-25 2026-12-26 "Christmas"` (or `"all"` for every centre), then commit and push.

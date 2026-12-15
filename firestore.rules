@@ -14,6 +14,18 @@ service cloud.firestore {
         && request.resource.data.ui is int
         && request.resource.data.seen is timestamp;
     }
+    // Anonymous error reports: create only, fixed fields, nothing personal (the app strips it first). Nobody can read.
+    match /errors/{id} {
+      allow create: if id.matches('^[a-f0-9]{32}$')
+        && request.resource.data.keys().hasOnly(['app', 'ui', 'seen', 'model', 'android', 'where', 'msg'])
+        && request.resource.data.app is string && request.resource.data.app.size() < 16
+        && request.resource.data.ui is int
+        && request.resource.data.model is string && request.resource.data.model.size() < 60
+        && request.resource.data.android is string && request.resource.data.android.size() < 12
+        && request.resource.data.where is string && request.resource.data.where.size() <= 40
+        && request.resource.data.msg is string && request.resource.data.msg.size() <= 400
+        && request.resource.data.seen is timestamp;
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }

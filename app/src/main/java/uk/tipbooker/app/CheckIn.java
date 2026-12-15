@@ -9,6 +9,7 @@ import android.content.SharedPreferences;
 // 30 days". No name, email, vehicle, address, booking details or location.
 public class CheckIn {
   static void maybe(Context c) {
+    Errors.flush(c);
     try {
       SharedPreferences sp = c.getSharedPreferences("tip", 0);
       String ver = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName + "/" + Live.current(c);

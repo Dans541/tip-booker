@@ -10,6 +10,7 @@ import com.google.firebase.messaging.FirebaseMessaging;
 public class TipApp extends Application {
   @Override public void onCreate() {
     super.onCreate();
+    Errors.install(this);
     if (BuildConfig.FB_APP_ID.isEmpty()) return;
     try {
       if (FirebaseApp.getApps(this).isEmpty()) FirebaseApp.initializeApp(this, new FirebaseOptions.Builder()

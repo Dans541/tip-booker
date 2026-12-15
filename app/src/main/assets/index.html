@@ -763,6 +763,7 @@ details.arch .list { margin-top: 8px; }
 .item .s .ok { color: var(--accent); font-weight: 600; } .item .s .shut { color: var(--text-2); }
 .hist { display: flex; gap: 8px; margin: 4px 0 14px; } .hist .hc { flex: 1; min-width: 0; background: var(--surface); border-radius: var(--r-lg); padding: 10px 12px; }
 .hist .hc span { display: block; font-size: 12px; color: var(--text-2); } .hist .hc:last-child { flex: 1.45; } .hist .hc b { display: block; font-weight: 600; font-size: 14px; margin-top: 2px; }
+.item .s .warnc { color: var(--danger, #d9534f); font-weight: 600; }
 </style></head>
 <body><div id="app"></div>
 <script>
@@ -1113,10 +1114,24 @@ function openNow(hours) {
   if (!(b > a)) return null;
   return now >= a && now < b;
 }
+// Closures published in closures.json on GitHub (tools/closure.js): [{ site, from, to, note }], dates as YYYY-MM-DD.
+let CLOSURES = []; try { CLOSURES = JSON.parse(localStorage.closures || '[]'); } catch (e) {}
+fetch('https://raw.githubusercontent.com/Dans541/tip-booker/main/closures.json?t=' + Math.floor(Date.now() / 6e5), { cache: 'no-store' })
+  .then((r) => r.ok ? r.json() : null).then((j) => { if (Array.isArray(j)) { CLOSURES = j; localStorage.closures = JSON.stringify(j); if (S.step === 'site') render(); } }).catch(() => {});
+function closure(s) {
+  const lim = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10), fmtD = (d) => D(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const c = CLOSURES.filter((x) => x && (x.site === 'all' || String(x.site).toLowerCase() === String(s.name).toLowerCase()) && (x.to || x.from) >= today && x.from <= lim)
+    .sort((a, b) => a.from.localeCompare(b.from))[0];
+  if (!c) return '';
+  const to = c.to || c.from, note = c.note ? ' – ' + c.note : '';
+  if (c.from <= today) return (to === today ? 'Closed today' : 'Closed until ' + fmtD(new Date(D(to).getTime() + 864e5).toISOString().slice(0, 10))) + note;
+  return 'Closed ' + fmtD(c.from) + (to !== c.from ? '–' + fmtD(to) : '') + note;
+}
 function siteInfo(s) {
   const trips = saved().filter((b) => !b.cancelled && (b.siteId === s.id || b.site === s.name)).length;
-  const o = s.hours ? openNow(s.hours) : null, bits = [];
-  if (s.hours) bits.push('Open ' + esc(s.hours.replace(' - ', '–')));
+  const c = closure(s), o = s.hours && !c ? openNow(s.hours) : null, bits = [];
+  if (c) bits.push(`<span class="warnc">${esc(c)}</span>`);
+  else if (s.hours) bits.push('Open ' + esc(s.hours.replace(' - ', '–')));
   if (o !== null) bits.push(o ? '<span class="ok">Open now</span>' : '<span class="shut">Closed now</span>');
   if (trips) bits.push(trips === 1 ? '1 trip' : trips + ' trips');
   return bits.length ? `<div class="s">${bits.join(' · ')}</div>` : '';
@@ -1309,7 +1324,7 @@ function passSwipe(el) {
 function fitRef(r) { if (!r) return; let s = parseFloat(getComputedStyle(r).fontSize); while (r.scrollWidth > r.clientWidth && s > 11) { s -= 0.5; r.style.fontSize = s + 'px'; } }
 function closePass() { const el = document.getElementById('pass'); if (!el) return; el.id = ''; el.classList.remove('open'); setTimeout(() => el.remove(), 250); try { App.bright(false); } catch (e) {} }
 // One version number for the user: the newer of the installed app and these screens (set by tools/ui.js).
-const UI_NAME = '1.9.8';
+const UI_NAME = '1.9.10';
 function appVersion() {
   let app = ''; try { app = App.appVersion(); } catch (e) {}
   const n = (v) => String(v || '0').split('.').map(Number), a = n(app), b = n(UI_NAME);
@@ -1448,7 +1463,7 @@ function onReport(r) {
     const prev = saved(); if (!S.booking.ref || !prev.some((b) => b.ref === S.booking.ref && !b.cancelled)) save([S.booking, ...prev]);
     return go('done');
   }
-  if (r.type === 'error') { S.result = r.text; S.confirmed = ''; return go('error'); }
+  if (r.type === 'error') { report('booking:' + (S.step || ''), r.text); S.result = r.text; S.confirmed = ''; return go('error'); }
 }
 
 /* ---------- swipe to remove ---------- */
@@ -1516,6 +1531,18 @@ document.addEventListener('touchend', () => {
 render();
 try { if (App.launchPass()) openNextPass(); } catch (e) {}
 setTimeout(() => { try { App.uiOk(); } catch (e) {} }, 3000);
+// Anonymous error reports (app 1.9.9+): the app strips anything that looks personal before sending.
+let reported = 0;
+function report(where, msg) {
+  if (reported++ >= 5) return;
+  const me = (() => { try { return ME(); } catch (e) { return {}; } })(), cfg = (() => { try { return JSON.parse(localStorage.cfg || '{}'); } catch (e) { return {}; } })();
+  let s = String(msg || '').slice(0, 300);
+  [cfg.name, cfg.email, me.reg, ...(cfg.vehicles || []), ...(cfg.addresses || []).flatMap((a) => [a.full, a.line, a.postcode])]
+    .filter((x) => x && String(x).length > 2).forEach((x) => { s = s.split(String(x)).join('[you]'); });
+  try { App.reportError(String(where).slice(0, 40), s); } catch (e) {}
+}
+window.addEventListener('error', (e) => report('screens', (e.message || 'error') + ' @' + (e.lineno || 0)));
+window.addEventListener('unhandledrejection', (e) => report('screens', 'promise: ' + String(e.reason && e.reason.message || e.reason)));
 try { if (App.launchUpdate()) { localStorage.upAt = 0; } } catch (e) {}
 setTimeout(() => { checkCancels(true); pushWidget(); upCheck(); try { if (CFG.watch && !App.watching()) onWatchEnded(); } catch (e) {} }, 1500);
 </script></body></html>
