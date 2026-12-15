@@ -498,7 +498,7 @@ pre { white-space: pre-wrap; font: 12px/1.55 var(--mono); color: var(--text-2); 
 .bk .side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 
 /* Sheets, Menus & Toasts */
-.sheet-bg { position: fixed; inset: 0; display: flex; align-items: flex-end; z-index: 40; background: transparent; transition: background-color 300ms var(--ease); }
+.sheet-bg { position: fixed; inset: 0; display: flex; align-items: flex-end; z-index: 80; background: transparent; transition: background-color 300ms var(--ease); }
 .sheet-bg.open { background: var(--scrim); }
 .sheet {
   background: var(--surface); width: 100%;
@@ -748,6 +748,7 @@ details.arch .list { margin-top: 8px; }
 #page:has(.qbook) .wgrid .item { padding-top: 10px; padding-bottom: 10px; }
 #page:has(.qbook):has(.npass) .wgrid .item { padding-top: 8px; padding-bottom: 8px; }
 #page:has(.qbook):has(.npass) .wgrid .w-ico { width: 34px; height: 34px; }
+.pass-row { display: flex; gap: 10px; margin-top: 14px; } .pass-row .pass-dir { margin-top: 0; flex: 1; } .pass-dir.alt { background: rgba(11,122,103,.12); color: #0B7A67; }
 .pass-dir { display: block; width: 100%; height: 48px; margin-top: 14px; border-radius: 999px; background: #0B7A67; color: #fff; font-size: 17px; font-weight: 600; }
 
 /* booking card actions: full-width row of pills that never wrap */
@@ -764,6 +765,7 @@ details.arch .list { margin-top: 8px; }
 .hist { display: flex; gap: 8px; margin: 4px 0 14px; } .hist .hc { flex: 1; min-width: 0; background: var(--surface); border-radius: var(--r-lg); padding: 10px 12px; }
 .hist .hc span { display: block; font-size: 12px; color: var(--text-2); } .hist .hc:last-child { flex: 1.45; } .hist .hc b { display: block; font-weight: 600; font-size: 14px; margin-top: 2px; }
 .item .s .warnc { color: var(--danger, #d9534f); font-weight: 600; }
+.near { display: inline-block; vertical-align: 2px; margin-left: 6px; padding: 1px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; background: var(--accent-wash); color: var(--accent); }
 </style></head>
 <body><div id="app"></div>
 <script>
@@ -864,7 +866,7 @@ function ask(title, text, ok = 'OK', danger = false, cancel = 'Cancel') {
     sheetResolve = res;
     const d = document.createElement('div'); d.className = 'sheet-bg'; d.id = 'sheet';
     d.innerHTML = `<div class="sheet"><h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : '<p></p>'}<button class="btn ${danger?'danger':''}" onclick="closeSheet(true)">${esc(ok)}</button>${cancel ? `<button class="btn ghost" onclick="closeSheet(false)">${esc(cancel)}</button>` : ''}</div>`;
-    d.addEventListener('click', (e) => { if (e.target === d) closeSheet(false); });
+    d.addEventListener('click', (e) => { if (e.target === d) closeSheet(null); });
     document.body.appendChild(d); hap();
     requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('open')));
     sheetDrag(d);
@@ -876,7 +878,7 @@ function sheetDrag(bg) {
   const sh = bg.querySelector('.sheet'); let y0 = null, dy = 0;
   sh.addEventListener('touchstart', (e) => { if (e.target.closest('button')) return; y0 = e.touches[0].clientY; dy = 0; sh.style.transition = 'none'; }, { passive:true });
   sh.addEventListener('touchmove', (e) => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = `translateY(${dy}px)`; }, { passive:true });
-  sh.addEventListener('touchend', () => { if (y0 === null) return; y0 = null; sh.style.transition = ''; if (dy > sh.offsetHeight * 0.3) closeSheet(false); else sh.style.transform = ''; });
+  sh.addEventListener('touchend', () => { if (y0 === null) return; y0 = null; sh.style.transition = ''; if (dy > sh.offsetHeight * 0.3) closeSheet(null); else sh.style.transform = ''; });
 }
 
 function menu(title, sub, items) {
@@ -1020,7 +1022,7 @@ function bookView() {
 
   if (S.step === 'site') return {
     h: hdr('Which centre?', "go('waste')", 'Step 2 of 4') + prog(2) +
-      `<div class="card list">` + SITES.map((s) => `<button class="item" onclick="pickSite(${s.id})"><span class="w-ico">${I.pin}</span><div class="t"><b class="trunc">${esc(s.name)}</b>${siteInfo(s)}</div><span class="chev">${I.chev}</span></button>`).join('') + `</div>` };
+      `<div class="card list">` + sitesByDistance().map((s, i) => `<button class="item" onclick="pickSite(${s.id})"><span class="w-ico">${I.pin}</span><div class="t"><b class="trunc">${esc(s.name)}${i === 0 && siteMiles(s) !== null ? ' <span class="near">Closest</span>' : ''}</b>${siteInfo(s)}</div><span class="chev">${I.chev}</span></button>`).join('') + `</div>` };
 
   if (S.step === 'slot') {
     const day = S.days.find((d) => d.date === S.day) || S.days[0];
@@ -1127,6 +1129,19 @@ function closure(s) {
   if (c.from <= today) return (to === today ? 'Closed today' : 'Closed until ' + fmtD(new Date(D(to).getTime() + 864e5).toISOString().slice(0, 10))) + note;
   return 'Closed ' + fmtD(c.from) + (to !== c.from ? '–' + fmtD(to) : '') + note;
 }
+// Closest centre first: straight-line distance from the centre of your postcode area to the centre's town.
+// Public location data built into the screens; your postcode never leaves the phone.
+const GEO_OC = {"TR1":[50.263,-5.054],"TR2":[50.255,-4.95],"TR3":[50.218,-5.112],"TR4":[50.287,-5.138],"TR5":[50.31,-5.198],"TR6":[50.342,-5.153],"TR7":[50.414,-5.074],"TR8":[50.401,-5.041],"TR9":[50.413,-4.935],"TR10":[50.168,-5.119],"TR11":[50.15,-5.088],"TR12":[50.042,-5.179],"TR13":[50.11,-5.287],"TR14":[50.211,-5.297],"TR15":[50.233,-5.238],"TR16":[50.233,-5.222],"TR17":[50.125,-5.468],"TR18":[50.117,-5.542],"TR19":[50.1,-5.632],"TR20":[50.132,-5.488],"TR21":[49.919,-6.299],"TR22":[49.895,-6.341],"TR23":[49.954,-6.353],"TR24":[49.955,-6.336],"TR25":[49.964,-6.293],"TR26":[50.203,-5.479],"TR27":[50.183,-5.404],"PL10":[50.345,-4.211],"PL11":[50.373,-4.256],"PL12":[50.42,-4.25],"PL13":[50.359,-4.475],"PL14":[50.464,-4.466],"PL15":[50.633,-4.397],"PL16":[50.646,-4.266],"PL17":[50.515,-4.31],"PL18":[50.515,-4.222],"PL19":[50.556,-4.155],"PL20":[50.5,-4.1],"PL21":[50.385,-3.918],"PL22":[50.404,-4.652],"PL23":[50.338,-4.637],"PL24":[50.355,-4.711],"PL25":[50.341,-4.78],"PL26":[50.346,-4.827],"PL27":[50.523,-4.876],"PL28":[50.533,-4.968],"PL29":[50.586,-4.83],"PL30":[50.502,-4.729],"PL31":[50.469,-4.723],"PL32":[50.633,-4.662],"PL33":[50.622,-4.732],"PL34":[50.66,-4.745],"PL35":[50.685,-4.685],"EX22":[50.828,-4.368],"EX23":[50.824,-4.532]};
+const GEO_SITES = {"Bodmin":[50.471,-4.718],"Bude":[50.831,-4.545],"Falmouth":[50.153,-5.074],"Helston":[50.101,-5.274],"Launceston":[50.636,-4.361],"Newquay":[50.414,-5.082],"Saltash":[50.409,-4.212],"St Austell":[50.338,-4.791],"St Erth":[50.165,-5.431]};
+function siteMiles(s) {
+  const pc = String(ME().postcode || '').toUpperCase().replace(/\s+/g, ''), oc = pc.length > 3 ? pc.slice(0, -3) : '';
+  const me = GEO_OC[oc], key = Object.keys(GEO_SITES).find((k) => String(s.name || '').toLowerCase().includes(k.toLowerCase())), c = key && GEO_SITES[key];
+  if (!me || !c) return null;
+  const rad = (x) => x * Math.PI / 180, dLa = rad(c[0] - me[0]), dLo = rad(c[1] - me[1]);
+  const a = Math.sin(dLa / 2) ** 2 + Math.cos(rad(me[0])) * Math.cos(rad(c[0])) * Math.sin(dLo / 2) ** 2;
+  return 3958.8 * 2 * Math.asin(Math.sqrt(a));
+}
+const sitesByDistance = () => SITES.map((s) => [s, siteMiles(s)]).sort((a, b) => (a[1] ?? 1e9) - (b[1] ?? 1e9) || a[0].name.localeCompare(b[0].name, 'en-GB')).map((x) => x[0]);
 function siteInfo(s) {
   const trips = saved().filter((b) => !b.cancelled && (b.siteId === s.id || b.site === s.name)).length;
   const c = closure(s), o = s.hours && !c ? openNow(s.hours) : null, bits = [];
@@ -1134,6 +1149,7 @@ function siteInfo(s) {
   else if (s.hours) bits.push('Open ' + esc(s.hours.replace(' - ', '–')));
   if (o !== null) bits.push(o ? '<span class="ok">Open now</span>' : '<span class="shut">Closed now</span>');
   if (trips) bits.push(trips === 1 ? '1 trip' : trips + ' trips');
+  const mi = siteMiles(s); if (mi !== null) bits.unshift(mi < 1 ? 'Under 1 mi' : `${Math.round(mi)} mi`);
   return bits.length ? `<div class="s">${bits.join(' · ')}</div>` : '';
 }
 // Booking history: a short summary above the Bookings list.
@@ -1185,7 +1201,7 @@ function tab(t) { if (t !== S.tab) { DIR = TABS.indexOf(t) > TABS.indexOf(S.tab)
 function go(s) { S.skel = ''; DIR = STEPS.indexOf(s) >= STEPS.indexOf(S.step) ? (s === 'done' || s === 'error' ? 'f' : 'r') : 'l'; S.step = s; S.busy = ''; render(); window.scrollTo(0, 0); }
 function goBack() {
   if (document.getElementById('pass')) { closePass(); return true; }
-  if (document.getElementById('sheet')) { closeSheet(false); return true; }
+  if (document.getElementById('sheet')) { closeSheet(null); return true; }
   if (!isSetUp() && S.tab !== 'settings') { if (S.setup > 0) { S.setup--; render(); return true; } return false; }
   if (S.tab !== 'book') { tab('book'); return true; }
   if (S.busy) return true;
@@ -1280,7 +1296,7 @@ function showPass(id) {
     <div class="pass-ref-k">Booking reference</div>
     <button class="pass-ref" onclick="S.booking=saved().find((x)=>x.id==='${esc(b.id)}');copyRef()">${esc(b.ref || 'Not saved – see your email')}</button>
     ${CFG.name ? `<div class="pass-name">${esc(CFG.name)}</div>` : ''}
-    <button class="pass-dir" onclick="directions('${esc(b.site)}')">Directions</button>
+    <div class="pass-row"><button class="pass-dir" onclick="directions('${esc(b.site)}')">Directions</button><button class="pass-dir alt" onclick="sharePass('${esc(b.id)}')">Share</button></div>
     <div class="pass-hint">Show this to staff at the gate · swipe to close</div></div>`;
   document.body.appendChild(el); fitRef(el.querySelector('.pass-ref')); passSwipe(el); requestAnimationFrame(() => el.classList.add('open'));
   try { App.bright(true); } catch (e) {}
@@ -1302,6 +1318,14 @@ function quickBook() {
 }
 // Directions: opens Google Maps for the recycling centre.
 function directions(site) { hap(); try { App.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(site + ' household waste recycling centre Cornwall')); } catch (e) {} }
+// Share a booking by WhatsApp or text message (opens the chosen app with the details filled in; you pick who to send to).
+async function sharePass(id) {
+  hap(); const b = saved().find((x) => x.id === id); if (!b) return;
+  const txt = `Tip booking: ${b.site} recycling centre, ${fmt(b.date)}, ${String(b.slot || '').replace(' - ', '–')}` + (b.reg ? `. Vehicle ${regFmt(b.reg)}` : '') + (b.ref ? `. Reference ${b.ref}` : '') + '.';
+  const wa = await ask('Share this booking', txt, 'WhatsApp', false, 'Text message');
+  if (wa === undefined || wa === null) return;
+  try { App.open(wa ? 'https://wa.me/?text=' + encodeURIComponent(txt) : 'sms:?body=' + encodeURIComponent(txt)); } catch (e) {}
+}
 function openNextPass() { const b = nextBooking(); if (b) showPass(b.id); }
 // Swipe the pass up or down to dismiss it.
 function passSwipe(el) {
@@ -1324,7 +1348,7 @@ function passSwipe(el) {
 function fitRef(r) { if (!r) return; let s = parseFloat(getComputedStyle(r).fontSize); while (r.scrollWidth > r.clientWidth && s > 11) { s -= 0.5; r.style.fontSize = s + 'px'; } }
 function closePass() { const el = document.getElementById('pass'); if (!el) return; el.id = ''; el.classList.remove('open'); setTimeout(() => el.remove(), 250); try { App.bright(false); } catch (e) {} }
 // One version number for the user: the newer of the installed app and these screens (set by tools/ui.js).
-const UI_NAME = '1.9.10';
+const UI_NAME = '1.9.11';
 function appVersion() {
   let app = ''; try { app = App.appVersion(); } catch (e) {}
   const n = (v) => String(v || '0').split('.').map(Number), a = n(app), b = n(UI_NAME);
