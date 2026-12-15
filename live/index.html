@@ -765,7 +765,10 @@ details.arch .list { margin-top: 8px; }
 .hist { display: flex; gap: 8px; margin: 4px 0 14px; } .hist .hc { flex: 1; min-width: 0; background: var(--surface); border-radius: var(--r-lg); padding: 10px 12px; }
 .hist .hc span { display: block; font-size: 12px; color: var(--text-2); } .hist .hc:last-child { flex: 1.45; } .hist .hc b { display: block; font-weight: 600; font-size: 14px; margin-top: 2px; }
 .item .s .warnc { color: var(--danger, #d9534f); font-weight: 600; }
-.near { display: inline-block; vertical-align: 2px; margin-left: 6px; padding: 1px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; background: var(--accent-wash); color: var(--accent); }
+.item .nm { display: flex; align-items: center; gap: 8px; min-width: 0; } .item .nm b { min-width: 0; }
+.item .nm .mi { margin-left: auto; flex: none; font-size: 13px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.item .s.one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.near { flex: none; display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; background: var(--accent-wash); color: var(--accent); }
 </style></head>
 <body><div id="app"></div>
 <script>
@@ -1022,7 +1025,7 @@ function bookView() {
 
   if (S.step === 'site') return {
     h: hdr('Which centre?', "go('waste')", 'Step 2 of 4') + prog(2) +
-      `<div class="card list">` + sitesByDistance().map((s, i) => `<button class="item" onclick="pickSite(${s.id})"><span class="w-ico">${I.pin}</span><div class="t"><b class="trunc">${esc(s.name)}${i === 0 && siteMiles(s) !== null ? ' <span class="near">Closest</span>' : ''}</b>${siteInfo(s)}</div><span class="chev">${I.chev}</span></button>`).join('') + `</div>` };
+      `<div class="card list">` + sitesByDistance().map((s, i) => `<button class="item" onclick="pickSite(${s.id})"><span class="w-ico">${I.pin}</span><div class="t"><div class="nm"><b class="trunc">${esc(s.name)}</b>${i === 0 && siteMiles(s) !== null ? '<span class="near">Closest</span>' : ''}${(() => { const m = siteMiles(s); return m === null ? '' : `<span class="mi">${m < 1 ? '&lt;1' : Math.round(m)} mi</span>`; })()}</div>${siteInfo(s)}</div><span class="chev">${I.chev}</span></button>`).join('') + `</div>` };
 
   if (S.step === 'slot') {
     const day = S.days.find((d) => d.date === S.day) || S.days[0];
@@ -1146,11 +1149,10 @@ function siteInfo(s) {
   const trips = saved().filter((b) => !b.cancelled && (b.siteId === s.id || b.site === s.name)).length;
   const c = closure(s), o = s.hours && !c ? openNow(s.hours) : null, bits = [];
   if (c) bits.push(`<span class="warnc">${esc(c)}</span>`);
-  else if (s.hours) bits.push('Open ' + esc(s.hours.replace(' - ', '–')));
+  else if (s.hours) bits.push(esc(s.hours.replace(' - ', '–')));
   if (o !== null) bits.push(o ? '<span class="ok">Open now</span>' : '<span class="shut">Closed now</span>');
   if (trips) bits.push(trips === 1 ? '1 trip' : trips + ' trips');
-  const mi = siteMiles(s); if (mi !== null) bits.unshift(mi < 1 ? 'Under 1 mi' : `${Math.round(mi)} mi`);
-  return bits.length ? `<div class="s">${bits.join(' · ')}</div>` : '';
+  return bits.length ? `<div class="s one">${bits.join(' · ')}</div>` : '';
 }
 // Booking history: a short summary above the Bookings list.
 function historyCard(bs) {
@@ -1348,7 +1350,7 @@ function passSwipe(el) {
 function fitRef(r) { if (!r) return; let s = parseFloat(getComputedStyle(r).fontSize); while (r.scrollWidth > r.clientWidth && s > 11) { s -= 0.5; r.style.fontSize = s + 'px'; } }
 function closePass() { const el = document.getElementById('pass'); if (!el) return; el.id = ''; el.classList.remove('open'); setTimeout(() => el.remove(), 250); try { App.bright(false); } catch (e) {} }
 // One version number for the user: the newer of the installed app and these screens (set by tools/ui.js).
-const UI_NAME = '1.9.11';
+const UI_NAME = '1.9.12';
 function appVersion() {
   let app = ''; try { app = App.appVersion(); } catch (e) {}
   const n = (v) => String(v || '0').split('.').map(Number), a = n(app), b = n(UI_NAME);
